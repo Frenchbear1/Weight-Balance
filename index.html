@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Loadout">
+<title>Loadout Weight & Balance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for pilots: precise, calm, tactile
+   IDEA a load-sheet laid over the aircraft itself, drawn to true arm scale like an instrument face
+   PICTURE the top-view airframe with seats, baggage and wing tanks at their real arms, a live CG pointer and a green limit band
+   COLOUR aluminium ground, black ink, orange CG pointer, instrument green/amber/red for limits; graphite and blueprint looks
+   TYPE Geist throughout, tabular numbers, rolling odometer digits
+   LAYOUT phone: readout, airframe full screen, one floating button; iPad: airframe left, load sheet right */
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0e0f11,#eceef0);--mut:light-dark(#5a5e66,#9aa0a8);
+--card:light-dark(#ffffff,#1d1f23);--line:light-dark(#c7cad0,#34373d);--hull:light-dark(#fbfbfc,#22252a);
+--hs:light-dark(#1b1d21,#c9cdd3);--wing:light-dark(#f4f5f6,#1b1e22);--seat:light-dark(#e2e4e8,#2c2f35);
+--load:light-dark(#2a2d34,#cfd4db);--acc:#ff4f00;--ok:light-dark(#12924a,#3cc47f);--warn:light-dark(#b07300,#f0b429);
+--bad:light-dark(#d1242f,#ff5c66);--tab:light-dark(#dcdee2,#24272c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-look=graphite]{color-scheme:dark}
+:root[data-look=alu]{color-scheme:light}
+:root[data-look=blueprint]{color-scheme:dark;--bg:#0d3a6e;--ink:#f2f7ff;--mut:#a9c3e6;--card:#0b2f59;--line:#3e6aa0;--hull:#114780;--hs:#e8f1ff;--wing:#0f4277;--seat:#195592;--load:#e8f1ff;--tab:#124a85;--ok:#5fe0a0;--warn:#ffd166;--bad:#ff7a85}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Geist,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select,input,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num,.odo{font-variant-numeric:tabular-nums}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+header{padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.acb{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;min-height:36px;padding:0;text-align:left}
+.acb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acb small{font-weight:500;color:var(--mut);font-size:14px;margin-left:2px}
+.acb svg{flex:none;opacity:.6}
+.pill{justify-self:end;font-size:13px;font-weight:600;padding:6px 11px;border-radius:99px;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:32px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.pill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.read{grid-column:1/3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rd b{font-size:clamp(34px,9vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.rd .u{font-size:15px;color:var(--mut);margin-left:4px;font-weight:500}
+.rd small{display:block;font-size:13px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd small em{font-style:normal;font-weight:600}
+.rd small em.bad{color:var(--bad)}
+.odo{display:inline-flex;line-height:1;height:1em;overflow:hidden;vertical-align:bottom}
+.dg{display:inline-block;height:1em;overflow:hidden}
+.ds{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.18,1.35,.4,1)}
+.ds i{display:block;height:1em;line-height:1em;font-style:normal}
+.fast .ds{transition-duration:.16s}
+.dc{display:inline-block;line-height:1em}
+#stage{position:relative;touch-action:none;overflow:hidden}
+#plane{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .35s cubic-bezier(.2,.9,.2,1),opacity .35s}
+#plane.out-l{transform:translateX(-40%);opacity:0;transition:none}
+#plane.out-r{transform:translateX(40%);opacity:0;transition:none}
+#stage.shift{background:repeating-linear-gradient(-45deg,transparent 0 14px,color-mix(in srgb,var(--acc) 6%,transparent) 14px 28px)}
+.hullF{fill:var(--hull)}.hullS{fill:none;stroke:var(--hs);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.wingF{fill:var(--wing);stroke:var(--hs);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.hiw .wingF{fill:color-mix(in srgb,var(--wing) 55%,transparent);stroke-dasharray:5 4}
+.thin{fill:none;stroke:var(--hs);stroke-width:.8;opacity:.45;vector-effect:non-scaling-stroke}
+.prop{stroke:var(--hs);stroke-width:2.5;opacity:.35;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.st{cursor:grab}
+.sb{fill:var(--seat);stroke:var(--line);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.sl{fill:var(--load);opacity:.9}
+.st text,.rl text,.cgl text{paint-order:stroke;stroke:var(--hull);stroke-width:3px;stroke-linejoin:round}
+.sv{font-weight:700;fill:var(--ink)}
+.sn{fill:var(--mut);font-weight:500}
+.st.over .sb{stroke:var(--bad);stroke-width:2.4}
+.st.hi .sb{stroke:var(--acc);stroke-width:2.6;stroke-dasharray:6 4}
+.st.src{opacity:.45}
+.shift .st:not(.fuel):not(.empty){animation:jig .32s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.shift .st:nth-of-type(2n){animation-delay:-.16s}
+@keyframes jig{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.rl line{stroke:var(--mut);stroke-width:1;vector-effect:non-scaling-stroke}
+.rl text{fill:var(--mut);stroke:var(--bg)}
+.band{fill:color-mix(in srgb,var(--ok) 16%,transparent)}
+.band.badb{fill:color-mix(in srgb,var(--bad) 14%,transparent)}
+.bl{stroke:var(--ok);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.badb~.bl,.bl.badl{stroke:var(--bad)}
+.cgl line{stroke:var(--acc);stroke-width:2.6;vector-effect:non-scaling-stroke}
+.cgl path{fill:var(--acc)}
+.cgl text{fill:var(--acc);font-weight:700}
+.cgl .tag{fill:var(--acc)}.cgl.ghost .tag{fill:none;stroke:var(--acc);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.cgl .tagt{fill:#fff;stroke:none}.cgl.ghost .tagt{fill:var(--acc)}
+.cgl.ldg line{stroke-width:1.4;stroke-dasharray:4 3}
+.cgl.ghost line{stroke-dasharray:3 3;opacity:.8}
+.dat{fill:var(--mut)}
+#bub{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-100%) scale(.6);opacity:0;transition:transform .18s cubic-bezier(.2,1.5,.4,1),opacity .12s;background:var(--ink);color:var(--bg);padding:8px 14px 9px;border-radius:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#bub.on{transform:translate(-50%,-100%) scale(1);opacity:1}
+#bub b{font-size:34px;font-weight:700;letter-spacing:-.02em}
+#bub span{font-size:14px;margin-left:3px;opacity:.7}
+#bub small{display:block;font-size:13px;opacity:.75;white-space:nowrap}
+#ghost{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-130%);background:var(--acc);color:#fff;font-weight:700;padding:8px 12px;border-radius:12px;font-size:15px;white-space:nowrap;display:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+#ghost small{display:block;font-weight:500;font-size:13px;opacity:.9}
+#shiftPill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:10px;background:var(--acc);color:#fff;padding:6px 6px 6px 14px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(255,79,0,.3)}
+#shiftPill button{background:#fff;color:#000;border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px}
+.shift #shiftPill{display:flex}
+#swipeHint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);left:50%;transform:translateX(-50%);font-size:13px;color:var(--mut);pointer-events:none;background:var(--bg);padding:4px 10px;border-radius:99px;white-space:nowrap}
+#swipeHint:empty{display:none}
+#fab{position:fixed;z-index:20;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:58px;height:58px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+#fab svg{transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+#fab.on svg{transform:rotate(135deg)}
+#fab:active{transform:scale(.92)}
+#tray{position:fixed;z-index:19;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 86px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#tray button{pointer-events:none;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 14px;border-radius:22px;background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.16);font-weight:600;font-size:15px;opacity:0;transform:translateY(16px) scale(.9);transition:transform .28s cubic-bezier(.2,1.4,.4,1),opacity .18s,background .12s;white-space:nowrap}
+#tray.on button{pointer-events:auto;opacity:1;transform:none}
+#tray button.hov,#tray button:active{background:var(--ink);color:var(--bg)}
+#tray button.act{box-shadow:inset 0 0 0 2px var(--acc),0 6px 18px rgba(0,0,0,.16)}
+#tray svg{width:20px;height:20px;flex:none}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:22px 22px 0 0;padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.2,1);touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.sheet.open{transform:none}
+.sheet.tall{height:92%}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sh h2{margin:0;font-size:22px;letter-spacing:-.02em;line-height:1.1}
+.sh p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.x{min-height:40px;padding:0 14px;border-radius:20px;background:var(--tab);font-weight:600;font-size:14px}
+.kv{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:8px 0 2px;touch-action:none;cursor:ew-resize}
+.kv b{font-size:64px;font-weight:700;letter-spacing:-.04em}
+.kv span{font-size:20px;color:var(--mut)}
+.ksub{text-align:center;font-size:14px;color:var(--mut);min-height:20px;white-space:nowrap}
+.ksub em{font-style:normal;font-weight:600;color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 14px;border-radius:19px;background:var(--tab);font-weight:600;font-size:14px;white-space:nowrap}
+.chip.rec{background:color-mix(in srgb,var(--acc) 14%,var(--tab));color:var(--ink)}
+.chip.rec small{color:var(--acc);font-weight:700;margin-right:4px}
+.clab{font-size:13px;color:var(--mut);margin-top:6px}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.keys button{height:56px;border-radius:16px;background:var(--tab);font-size:24px;font-weight:600;transition:transform .08s,background .1s}
+.keys button:active{transform:scale(.94);background:var(--line)}
+.primary{width:100%;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px}
+.primary.acc{background:var(--acc);color:#fff}
+.second{width:100%;height:48px;border-radius:14px;background:var(--tab);font-weight:600;margin-top:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--tab) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--tab)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.panel{background:var(--card);overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 90px);touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.panel h3{font-size:15px;margin:22px 0 8px;letter-spacing:-.01em}
+.warn{border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
+.warn.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);font-weight:600}
+.warn.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.warn ul{margin:0;padding-left:18px}
+.fig{position:relative;min-height:260px;margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:12px;fill:var(--mut);font-variant-numeric:tabular-nums}
+.fig .pl{paint-order:stroke;stroke:var(--card);stroke-width:4px;font-weight:700;fill:var(--ink);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mut);text-align:right;padding:6px 4px;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child{white-space:normal}
+tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.okt{color:var(--ok);font-weight:600}.badt{color:var(--bad);font-weight:700}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding-right:10px}
+.inp input,.inp select{flex:1;border:0;background:none;padding:10px 12px;font-size:16px;color:var(--ink);width:100%;outline:none}
+.inp i{font-style:normal;color:var(--mut);font-size:14px}
+select.sel{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px;color:var(--ink);width:100%}
+.cap{font-size:14px;margin:10px 0 0;color:var(--mut)}
+.cap b{color:var(--ink)}
+.fine{font-size:13px;color:var(--mut);margin-top:22px;line-height:1.5}
+.scroll{overflow-x:auto}
+.ph{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.ph h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.acl{display:grid;gap:8px}
+.acr{display:grid;grid-template-columns:92px minmax(0,1fr) 44px 44px;align-items:center;gap:10px;padding:8px;border-radius:16px;background:var(--bg);text-align:left;width:100%}
+.acr.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.acr svg.sil{width:92px;height:52px}
+.acr b{display:block;font-size:15px}
+.acr small{display:block;font-size:13px;color:var(--mut)}
+.pinb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mut)}
+.pinb.on{color:var(--acc)}
+.seg{display:flex;background:var(--tab);border-radius:13px;padding:3px;gap:2px}
+.seg button{flex:1;height:38px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.set{display:grid;gap:6px;margin:14px 0}
+.set>span{font-size:14px;font-weight:600}
+.set>small{font-size:13px;color:var(--mut);margin-top:-2px}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.look{border-radius:14px;padding:6px;background:var(--tab);font-size:13px;font-weight:600;display:grid;gap:6px;text-align:center}
+.look.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.look i{display:block;height:44px;border-radius:9px;position:relative;overflow:hidden}
+.look i::after{content:"";position:absolute;left:30%;right:30%;top:8px;bottom:8px;border-radius:8px 8px 4px 4px;border:1.5px solid var(--c)}
+.ed h3{font-size:15px;margin:20px 0 8px}
+.eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.eg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.eg label input,.eg label select{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
+.str{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 36px;gap:6px;align-items:center;margin-bottom:6px}
+.str input,.str select{border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px;font-size:16px;color:var(--ink);width:100%}
+.str .hd{font-size:12px;color:var(--mut)}
+.del{width:36px;height:36px;border-radius:9px;background:var(--tab);color:var(--bad);font-weight:700}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font-size:15px;color:var(--ink);font-family:inherit;line-height:1.4}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:40px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.prev{height:170px;border-radius:14px;background:var(--bg);margin-top:4px}
+.prev svg{width:100%;height:100%}
+#toast{position:fixed;z-index:60;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;transition:transform .3s cubic-bezier(.2,1.4,.4,1),opacity .2s;pointer-events:none;max-width:calc(100% - 120px)}
+#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast button{color:var(--acc);font-weight:700;padding:4px 8px}
+.hidden{display:none!important}
+@media (max-width:859px){
+ .panel{position:fixed;z-index:45;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88%;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.2,1);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+ .panel.open{transform:none}
+}
+@media (min-width:860px){
+ #app{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr)}
+ header,#stage{grid-column:1}
+ .panel{grid-column:2;grid-row:1/3;border-left:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+ .panel .grab,.panel .x{display:none}
+ .read{grid-template-columns:auto auto;justify-content:start;gap:40px}
+ #fab,#tray{right:420px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <button class="acb" id="acBtn" aria-label="Choose aircraft"><span id="acName">Aircraft</span><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button class="pill ok" id="pill">In limits</button>
+  <div class="read">
+   <div class="rd"><b class="odo" id="oW"></b><span class="u">lb</span><small id="room">Takeoff weight</small></div>
+   <div class="rd"><b class="odo" id="oC"></b><span class="u">in</span><small id="lim">CG</small></div>
+  </div>
+ </header>
+ <div id="stage">
+  <svg id="plane" role="img" aria-label="Aircraft loading diagram drawn to arm scale"></svg>
+  <div id="shiftPill">Drag a load to move it <button id="shiftDone">Done</button></div>
+  <div id="swipeHint"></div>
+ </div>
+ <aside id="panel" class="panel">
+  <div class="grab"></div>
+  <div class="ph"><h2>Load sheet</h2><button class="x" id="pClose">Close</button></div>
+  <div id="warn" class="warn"></div>
+  <div class="fig"><svg id="env" aria-label="CG envelope"></svg></div>
+  <div class="legend" id="legend"></div>
+  <table style="margin-top:12px"><thead><tr><th></th><th>Weight</th><th>CG</th><th>Limits</th></tr></thead><tbody id="ptsB"></tbody></table>
+  <section id="fuelSec"><h3>Fuel</h3>
+   <div class="fgrid">
+    <label for="fG">On board<span class="inp"><input id="fG" type="number" inputmode="decimal" step="0.5" min="0"><i>gal</i></span></label>
+    <label for="fT">Taxi and runup<span class="inp"><input id="fT" type="number" inputmode="decimal" step="0.1" min="0"><i>gal</i></span></label>
+    <label for="fB">Flight burn<span class="inp"><input id="fB" type="number" inputmode="decimal" step="0.5" min="0"><i>gal</i></span></label>
+    <label for="fP">Fuel type<span class="inp"><select id="fP"><option value="6">100LL · 6.0 lb/gal</option><option value="6.7">Jet-A · 6.7 lb/gal</option></select></span></label>
+   </div>
+   <p class="cap" id="cap"></p>
+  </section>
+  <section><h3>Worked sum</h3><div class="scroll"><table><thead><tr><th>Item</th><th>lb</th><th>Arm</th><th>Moment</th></tr></thead><tbody id="sumB"></tbody><tfoot id="sumF"></tfoot></table></div></section>
+  <p class="fine">Templates use typical POH figures and sample empty weights. Enter your aircraft's empty weight and arm from its current weight and balance record, and check every number against its POH before you fly.</p>
+ </aside>
+</div>
+<div id="tray"></div>
+<button id="fab" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 5v16M5 13h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+<div id="bub"><b class="odo" id="bubO"></b><span id="bubU">lb</span><small id="bubS"></small></div>
+<div id="ghost"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetB"></div></div>
+<div id="toast"><span id="toastT"></span><button id="toastU">Undo</button></div>
+<script>
+{
+/* ---------- aircraft templates (typical POH values; empty weights are samples) ---------- */
+const PA28ST=[{id:'fl',n:'Pilot',k:'seat',arm:80.5,side:'L'},{id:'fr',n:'Front pax',k:'seat',arm:80.5,side:'R'},{id:'rl',n:'Rear L',k:'seat',arm:118.1,side:'L'},{id:'rr',n:'Rear R',k:'seat',arm:118.1,side:'R'},{id:'bg',n:'Baggage',k:'bag',arm:142.8,max:200,d:30}];
+const TPL=[
+{id:'c152',name:'Cessna 152',sub:'Datum: front face of firewall',empty:{w:1129,arm:30.7},maxRamp:1675,maxTO:1670,maxLdg:1670,
+ fuel:{gal:24.5,arm:42,ppg:6},
+ st:[{id:'fl',n:'Pilot',k:'seat',arm:39,side:'L'},{id:'fr',n:'Passenger',k:'seat',arm:39,side:'R'},{id:'b1',n:'Baggage 1',k:'bag',arm:64,max:120,d:24},{id:'b2',n:'Baggage 2',k:'bag',arm:84,max:40,d:16}],
+ comb:[{n:'Baggage 1 + 2',ids:['b1','b2'],max:120}],
+ env:[{n:'Normal & Utility',p:[[31,1100],[31,1350],[32.65,1670],[36.5,1670],[36.5,1100]]}],
+ shape:{nose:-38,fw:0,w:40,cab:96,tail:251,wLE:20,ch:62,tip:44,span:400,hLE:214,hCh:32,hSpan:120,high:1,ttail:0,nx:0,nf:0,nt:0,nw:0},
+ def:{fl:180,fr:160,b1:20,b2:0,fuel:24.5,taxi:0.8,burn:8}},
+{id:'c172s',name:'Cessna 172S',sub:'Datum: front face of firewall',empty:{w:1680,arm:40.8},maxRamp:2558,maxTO:2550,maxLdg:2550,
+ fuel:{gal:53,arm:48,ppg:6},
+ st:[{id:'fl',n:'Pilot',k:'seat',arm:37,side:'L'},{id:'fr',n:'Front pax',k:'seat',arm:37,side:'R'},{id:'rl',n:'Rear L',k:'seat',arm:73,side:'L'},{id:'rr',n:'Rear R',k:'seat',arm:73,side:'R'},{id:'ba',n:'Baggage A',k:'bag',arm:95,max:120,d:28},{id:'bb',n:'Baggage B',k:'bag',arm:123,max:50,d:24}],
+ comb:[{n:'Baggage A + B',ids:['ba','bb'],max:120}],
+ env:[{n:'Normal',p:[[35,1500],[35,1950],[41,2550],[47.3,2550],[47.3,1500]]},{n:'Utility',p:[[35,1500],[35,1950],[37.5,2200],[40.5,2200],[40.5,1500]]}],
+ shape:{nose:-40,fw:0,w:44,cab:112,tail:286,wLE:24,ch:64,tip:44,span:432,hLE:246,hCh:40,hSpan:136,high:1,ttail:0,nx:0,nf:0,nt:0,nw:0},
+ def:{fl:180,fr:170,rl:0,rr:0,ba:30,bb:0,fuel:40,taxi:1.4,burn:12}},
+{id:'pa28161',name:'Piper Warrior PA-28-161',sub:'Datum: 78.4 in ahead of wing leading edge',empty:{w:1510,arm:86.4},maxRamp:2447,maxTO:2440,maxLdg:2440,
+ fuel:{gal:48,arm:95,ppg:6},st:PA28ST,comb:[],
+ env:[{n:'Normal',p:[[83,1400],[83,1950],[87,2440],[93,2440],[93,1400]]},{n:'Utility',p:[[83,1400],[83,1950],[83.6,2020],[86.5,2020],[86.5,1400]]}],
+ shape:{nose:4,fw:50,w:44,cab:150,tail:290,wLE:78.4,ch:64,tip:46,span:420,hLE:258,hCh:30,hSpan:148,high:0,ttail:0,nx:0,nf:0,nt:0,nw:0},
+ def:{fl:180,fr:170,rl:0,rr:0,bg:25,fuel:40,taxi:1,burn:9}},
+{id:'pa28181',name:'Piper Archer PA-28-181',sub:'Datum: 78.4 in ahead of wing leading edge',empty:{w:1650,arm:87.0},maxRamp:2558,maxTO:2550,maxLdg:2550,
+ fuel:{gal:48,arm:95,ppg:6},st:PA28ST,comb:[],
+ env:[{n:'Normal',p:[[82,1600],[82,2050],[88.6,2550],[93,2550],[93,1600]]},{n:'Utility',p:[[82,1600],[82,2050],[83.1,2130],[86.5,2130],[86.5,1600]]}],
+ shape:{nose:2,fw:50,w:44,cab:150,tail:292,wLE:78.4,ch:64,tip:44,span:360,hLE:260,hCh:30,hSpan:150,high:0,ttail:0,nx:0,nf:0,nt:0,nw:0},
+ def:{fl:190,fr:170,rl:0,rr:0,bg:25,fuel:48,taxi:1,burn:10}},
+{id:'p100i',name:'Piper Pilot 100i',sub:'PA-28-181 trainer · datum 78.4 in ahead of LE',empty:{w:1720,arm:87.4},maxRamp:2558,maxTO:2550,maxLdg:2550,
+ fuel:{gal:48,arm:95,ppg:6},st:PA28ST,comb:[],
+ env:[{n:'Normal',p:[[82,1600],[82,2050],[88.6,2550],[93,2550],[93,1600]]},{n:'Utility',p:[[82,1600],[82,2050],[83.1,2130],[86.5,2130],[86.5,1600]]}],
+ shape:{nose:2,fw:50,w:44,cab:150,tail:292,wLE:78.4,ch:64,tip:44,span:360,hLE:260,hCh:30,hSpan:150,high:0,ttail:0,nx:0,nf:0,nt:0,nw:0},
+ def:{fl:180,fr:180,rl:0,rr:0,bg:20,fuel:44,taxi:1,burn:10}},
+{id:'pa44',name:'Piper Seminole PA-44-180',sub:'Datum: 78.4 in ahead of wing leading edge',empty:{w:2590,arm:85.5},maxRamp:3816,maxTO:3800,maxLdg:3800,
+ fuel:{gal:108,arm:95,ppg:6},st:PA28ST,comb:[],
+ env:[{n:'Normal',p:[[84,2400],[84,3400],[89,3800],[93,3800],[93,2400]]}],
+ shape:{nose:-4,fw:44,w:46,cab:156,tail:330,wLE:78.4,ch:64,tip:50,span:456,hLE:298,hCh:36,hSpan:152,high:0,ttail:1,nx:80,nf:28,nt:132,nw:30},
+ def:{fl:190,fr:180,rl:0,rr:0,bg:40,fuel:80,taxi:2,burn:30}}];
+
+/* ---------- state ---------- */
+const KEY='loadout2';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(x,d=0)=>(+x||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const r2=x=>Math.round(x*100)/100;
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.acs))S={acs:[],cur:'c172s',loads:{},hist:{},ghist:{},pins:['c172s','pa28181'],set:{sw:'tabs',view:'auto',look:'auto',sound:true,hap:true,learn:true}};
+for(const k of ['loads','hist','ghist'])S[k]=S[k]||{};
+S.pins=S.pins||[];S.set=Object.assign({sw:'tabs',view:'auto',look:'auto',sound:true,hap:true,learn:true},S.set||{});
+for(const t of TPL)if(!S.acs.some(a=>a.id===t.id))S.acs.push(clone(t));
+if(!S.acs.some(a=>a.id===S.cur))S.cur=S.acs[0].id;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const AC=()=>S.acs.find(a=>a.id===S.cur);
+let shift=false,UNDO=[],preview=null;
+
+/* ---------- learning: recency-weighted history of the weights you use ---------- */
+function seatKey(a,s){if(s.k!=='seat')return null;const arms=[...new Set(a.st.filter(x=>x.k==='seat').map(x=>x.arm))].sort((p,q)=>p-q);return 'r'+arms.indexOf(s.arm)+(s.side||'C')}
+function learn(id,v){
+ if(!S.set.learn||!(v>0))return;const a=AC(),s=a.st.find(x=>x.id===id);if(!s)return;
+ const h=(S.hist[a.id]=S.hist[a.id]||{});(h[id]=h[id]||[]).push(Math.round(v));if(h[id].length>40)h[id].shift();
+ const sk=seatKey(a,s);if(sk){(S.ghist[sk]=S.ghist[sk]||[]).push(Math.round(v));if(S.ghist[sk].length>40)S.ghist[sk].shift()}
+}
+function rank(arr){const sc={};(arr||[]).forEach((v,i,A)=>{sc[v]=(sc[v]||0)+Math.pow(.82,A.length-1-i)});return Object.entries(sc).sort((p,q)=>q[1]-p[1]).map(e=>+e[0])}
+function suggest(a,s){const own=rank((S.hist[a.id]||{})[s.id]);const sk=seatKey(a,s);const g=sk?rank(S.ghist[sk]):[];return [...new Set([...own,...g])].slice(0,4)}
+function defLoad(a){
+ const d=a.def||{},st={};
+ for(const s of a.st){const sg=S.set.learn?suggest(a,s):[];st[s.id]=sg.length?sg[0]:(d[s.id]||0)}
+ return{st,fuel:d.fuel??a.fuel.gal/2,taxi:d.taxi??1,burn:d.burn??8,ppg:a.fuel.ppg};
+}
+function LD(){const a=AC();let l=S.loads[a.id];if(!l)l=S.loads[a.id]=defLoad(a);for(const s of a.st)if(l.st[s.id]==null)l.st[s.id]=0;if(!l.ppg)l.ppg=a.fuel.ppg;return l}
+function pushUndo(){UNDO.push({id:S.cur,l:clone(LD())});if(UNDO.length>60)UNDO.shift()}
+
+/* ---------- math ---------- */
+function limitsAt(p,w){const xs=[];for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length];if(A[1]===B[1]){if(A[1]===w)xs.push(A[0],B[0]);continue}if((A[1]-w)*(B[1]-w)<=0)xs.push(A[0]+(w-A[1])*(B[0]-A[0])/(B[1]-A[1]))}return xs.length?[Math.min(...xs),Math.max(...xs)]:null}
+function inside(p,cg,w){const ys=p.map(q=>q[1]),lo=Math.min(...ys),hi=Math.max(...ys);if(w>hi+1e-6)return false;const L=limitsAt(p,Math.max(w,lo+1e-3));return !!L&&cg>=L[0]-1e-6&&cg<=L[1]+1e-6}
+function calc(a,l,over){
+ const st=over||l.st,ppg=+l.ppg||a.fuel.ppg,rows=[{n:'Empty weight',w:a.empty.w,arm:a.empty.arm}];
+ for(const s of a.st)rows.push({n:s.n,w:+st[s.id]||0,arm:s.arm,id:s.id});
+ let zw=0,zm=0;for(const r of rows){zw+=r.w;zm+=r.w*r.arm}
+ const fg=Math.max(0,+l.fuel||0),tx=Math.min(Math.max(0,+l.taxi||0),fg),bn=Math.min(Math.max(0,+l.burn||0),fg-tx),fa=a.fuel.arm;
+ const P=g=>{const w=zw+g*ppg,m=zm+g*ppg*fa;return{w,m,cg:m/w,g}};
+ const pts={ramp:P(fg),to:P(fg-tx),ldg:P(fg-tx-bn),zf:P(0)};
+ rows.push({n:'Fuel '+fmt(fg,1)+' gal',w:fg*ppg,arm:fa,fuel:1});
+ const W=[],bad=new Set();
+ for(const s of a.st){const v=+st[s.id]||0;if(s.max&&v>s.max){W.push(`${s.n} is ${fmt(v-s.max)} lb over its ${fmt(s.max)} lb limit`);bad.add(s.id)}}
+ for(const c of a.comb||[]){const v=c.ids.reduce((t,i)=>t+(+st[i]||0),0);if(v>c.max){W.push(`${c.n} is ${fmt(v-c.max)} lb over ${fmt(c.max)} lb combined`);c.ids.forEach(i=>bad.add(i))}}
+ if(fg>a.fuel.gal+1e-6)W.push(`Fuel is more than the ${fmt(a.fuel.gal,1)} gal usable`);
+ if((+l.taxi||0)+(+l.burn||0)>fg+1e-6)W.push('Planned taxi and burn is more than the fuel on board');
+ if(pts.ramp.w>a.maxRamp+1e-6)W.push(`Ramp weight is ${fmt(pts.ramp.w-a.maxRamp)} lb over max ramp`);
+ if(pts.to.w>a.maxTO+1e-6)W.push(`Takeoff weight is ${fmt(pts.to.w-a.maxTO)} lb over max takeoff`);
+ if(pts.ldg.w>a.maxLdg+1e-6)W.push(`Landing weight is ${fmt(pts.ldg.w-a.maxLdg)} lb over max landing`);
+ const NM={to:'Takeoff',ldg:'Landing',zf:'Zero fuel'};
+ const cats=a.env.map(e=>({n:e.n,ok:['to','ldg','zf'].every(k=>inside(e.p,pts[k].cg,pts[k].w))}));
+ if(a.env[0])for(const k of ['to','ldg','zf'])if(!inside(a.env[0].p,pts[k].cg,pts[k].w)){const L=limitsAt(a.env[0].p,pts[k].w),c=pts[k].cg;W.push(L?`${NM[k]} CG ${fmt(c,2)} is ${fmt(c<L[0]?L[0]-c:c-L[1],2)} in ${c<L[0]?'forward of':'aft of'} the ${a.env[0].n.toLowerCase()} limit`:`${NM[k]} weight is outside the ${a.env[0].n.toLowerCase()} envelope`)}
+ const lim=a.env[0]?limitsAt(a.env[0].p,Math.max(pts.to.w,Math.min(...a.env[0].p.map(q=>q[1]))+1e-3)):null;
+ return{rows,pts,W,bad,cats,ppg,zw,zm,lim};
+}
+
+/* ---------- airframe geometry (inches; y = arm aft of datum) ---------- */
+function hull(sh){const w=sh.w/2,n=sh.nose,f=sh.fw,c=sh.cab,t=sh.tail;return[[0,n],[6,n+3],[w*.62,n+(f-n)*.55],[w*.86,f],[w,f+30],[w,c],[w*.55,c+(t-c)*.45],[5,t-14],[2.5,t]]}
+function hwAt(sh,y){const P=hull(sh);if(y<=P[0][1]||y>=sh.tail)return 0;for(let i=0;i<P.length-1;i++){const A=P[i],B=P[i+1];if(y>=A[1]&&y<=B[1])return A[0]+(B[0]-A[0])*(y-A[1])/((B[1]-A[1])||1)}return 0}
+function cr(P){let d=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=` C${r2(p1[0]+(p2[0]-p0[0])/6)} ${r2(p1[1]+(p2[1]-p0[1])/6)} ${r2(p2[0]-(p3[0]-p1[0])/6)} ${r2(p2[1]-(p3[1]-p1[1])/6)} ${p2[0]} ${p2[1]}`}return d}
+function wingR(le,ch,tip,span,k){const sx=span/2,sw=(ch-tip)*k,tl=le+sw,te=tl+tip;return`M0 ${le} L${sx-5} ${tl} Q${sx} ${tl} ${sx} ${tl+5} L${sx} ${te-4} Q${sx} ${te} ${sx-5} ${te} L0 ${le+ch} Z`}
+function airframe(sh){
+ const hp=cr(hull(sh)),fill=`<path class="hullF" d="${hp} L0 ${sh.tail} L0 ${sh.nose} Z"/>`,str=`<path class="hullS" d="${hp} L0 ${sh.tail}"/>`;
+ const both=s=>s+`<g transform="scale(-1,1)">${s}</g>`;
+ const wing=`<path class="wingF" d="${wingR(sh.wLE,sh.ch,sh.tip,sh.span,.25)}"/><path class="thin" d="M${sh.w/2+2} ${sh.wLE+sh.ch*.74} L${sh.span/2-8} ${sh.wLE+(sh.ch-sh.tip)*.25+sh.tip*.74}"/>`;
+ const hs=`<path class="wingF" d="${wingR(sh.hLE,sh.hCh,sh.hCh*.72,sh.hSpan,.35)}"/>`;
+ const fin=`<rect class="wingF" x="-2" y="${sh.tail-58}" width="4" height="56" rx="2"/>`;
+ let nac='',prop='';
+ if(sh.nx>0){nac=both(`<rect class="wingF" x="${sh.nx-sh.nw/2}" y="${sh.nf}" width="${sh.nw}" height="${sh.nt-sh.nf}" rx="${sh.nw/2}"/>`);prop=both(`<line class="prop" x1="${sh.nx-37}" y1="${sh.nf-3}" x2="${sh.nx+37}" y2="${sh.nf-3}"/>`)}
+ else prop=`<line class="prop" x1="-38" y1="${sh.nose-2}" x2="38" y2="${sh.nose-2}"/>`;
+ const body=both(fill)+both(str);
+ if(sh.high)return prop+(sh.ttail?'':both(hs))+body+(sh.ttail?both(hs):'')+fin+`<g class="hiw">${both(wing)}</g>`;
+ return prop+both(wing)+nac+(sh.ttail?'':both(hs))+body+fin+(sh.ttail?both(hs):'');
+}
+function stGeo(a,s){
+ const sh=a.shape,d=s.d||(s.k==='seat'?22:26),y=s.arm-d/2,hw=Math.max(6,Math.min(hwAt(sh,y),hwAt(sh,y+d))-3);
+ let w,x;
+ if(s.k==='seat'&&s.side!=='C'){w=Math.min(19,hw-1.5);x=s.side==='L'?-(w+1.5):1.5}
+ else if(s.side==='L'||s.side==='R'){w=hw-1.5;x=s.side==='L'?-(w+1.5):1.5}
+ else{w=Math.min(s.k==='seat'?24:44,2*hw-2);x=-w/2}
+ return{x,y,w,d};
+}
+
+/* ---------- plane render ---------- */
+const svg=$('#plane'),stage=$('#stage');let K=2,HOR=false;
+function TO(x,y,dy,t,cls,px){return HOR?T(x-dy,y,t,cls,px):T(x,y+dy,t,cls,px)}
+function T(x,y,t,cls,px){return`<text x="${r2(x)}" y="${r2(y)}" class="${cls}" font-size="${r2(px/K)}" text-anchor="middle" dominant-baseline="central"${HOR?` transform="rotate(90 ${r2(x)} ${r2(y)})"`:''}>${t}</text>`}
+function renderPlane(){
+ const a=AC(),l=LD(),sh=a.shape,pv=preview,c=calc(a,l),cw=stage.clientWidth||360,chh=stage.clientHeight||500;
+ const mode=S.set.view==='auto'?(Math.min(cw,chh)<900?'cabin':'whole'):S.set.view;
+ HOR=cw/chh>1.15;
+ let y0,y1;
+ if(mode==='whole'){y0=sh.nose-14;y1=sh.tail+14}
+ else{const ys=a.st.flatMap(s=>{const g=stGeo(a,s);return[g.y,g.y+g.d]}).concat([a.fuel.arm-14,a.fuel.arm+14]);y0=Math.min(...ys)-26;y1=Math.max(...ys)+22}
+ const len=y1-y0,need=sh.w/2+52,along=HOR?cw:chh,across=HOR?chh:cw;
+ K=Math.min(along/len,across/(2*need))*.96;
+ const vA=along/K,vX=across/K,yc=(y0+y1)/2;
+ svg.setAttribute('viewBox',HOR?`${r2(yc-vA/2)} ${r2(-vX/2)} ${r2(vA)} ${r2(vX)}`:`${r2(-vX/2)} ${r2(yc-vA/2)} ${r2(vX)} ${r2(vA)}`);
+ let o=airframe(sh);
+ const fs=a.st.map(s=>s.arm).filter(Boolean);
+ if(fs.length){const py=Math.min(...fs)-23,ph=hwAt(sh,py)-1;o+=`<path class="thin" d="M${-ph} ${py} Q0 ${py-9} ${ph} ${py}"/>`}
+ // limit band at takeoff weight
+ const cc=pv?calc(a,l,pv.over):c;
+ if(c.lim){const bw=sh.w/2+8,ok=!c.W.length;o+=`<rect class="band${ok?'':' badb'}" x="${-bw}" y="${c.lim[0]}" width="${2*bw}" height="${Math.max(.5,c.lim[1]-c.lim[0])}"/><line class="bl${ok?'':' badl'}" x1="${-bw}" x2="${bw}" y1="${c.lim[0]}" y2="${c.lim[0]}"/><line class="bl${ok?'':' badl'}" x1="${-bw}" x2="${bw}" y1="${c.lim[1]}" y2="${c.lim[1]}"/>`}
+ // ruler at the view edge, true inch scale
+ const rx=-vX/2+4,step=K*10>=12?10:20,lab=K*20>=34?20:K*50>=34?50:100;
+ let rl='';for(let y=Math.ceil((yc-vA/2)/step)*step;y<=yc+vA/2;y+=step){const big=y%lab===0;rl+=`<line x1="${rx}" x2="${rx+(big?9:5)/K}" y1="${y}" y2="${y}"/>`;if(big)rl+=T(rx+22/K,y,fmt(y),'',12)}
+ if(y0<0&&y1>0)rl+=`<path class="dat" d="M${rx} ${-4/K} L${rx+6/K} 0 L${rx} ${4/K}Z"/>`;
+ o+=`<g class="rl">${rl}</g>`;
+ // fuel tanks
+ {const fy=a.fuel.arm,fx=hwAt(sh,fy)+5,tl=28,th=22,pct=clamp(l.fuel/a.fuel.gal,0,1);
+  for(const sd of [1,-1]){const x=sd>0?fx:-fx-tl;o+=`<g class="st fuel" data-st="fuel"><rect class="sb" x="${x}" y="${fy-th/2}" width="${tl}" height="${th}" rx="5"/><rect class="sl" x="${sd>0?x:x+tl*(1-pct)}" y="${fy-th/2}" width="${tl*pct}" height="${th}" rx="5" opacity=".55"/>${TO(x+tl/2,fy,-(Math.min(tl,th)*K>=48?3:0)/K,sd>0?fmt(l.fuel,1):fmt(l.fuel*(+l.ppg||6)),'sv',15)}${Math.min(tl,th)*K>=48?TO(x+tl/2,fy,12/K,sd>0?'gal':'lb fuel','sn',11):''}</g>`}}
+ // stations
+ const vals=pv?pv.over:l.st;
+ for(const s of a.st){const g=stGeo(a,s),v=+vals[s.id]||0,ref=s.max||(s.k==='seat'?240:150),lh=g.d*clamp(v/ref,0,1);
+  const cls=['st',v?'':'empty',c.bad.has(s.id)?'over':'',pv&&pv.hi===s.id?'hi':'',pv&&pv.src===s.id?'src':''].join(' ');
+  const showN=g.w*K>=40&&g.d*K>=40;
+  o+=`<g class="${cls}" data-st="${s.id}"><rect class="sb" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.d}" rx="${s.k==='seat'?5:3}"/>${lh>0?`<rect class="sl" x="${g.x}" y="${g.y+g.d-lh}" width="${g.w}" height="${lh}" rx="${s.k==='seat'?5:3}"/>`:''}${TO(g.x+g.w/2,g.y+g.d/2,-(showN?6/K:0),v?fmt(v):'+','sv',v?16:18)}${showN?TO(g.x+g.w/2,g.y+g.d/2,10/K,esc(s.n),'sn',11):''}</g>`}
+ // CG pointers
+ const ex=sh.w/2+8,tx=vX/2-30/K,cgLine=(cg,cls,txt)=>`<g class="cgl ${cls}"><line x1="${-ex}" x2="${ex}" y1="${cg}" y2="${cg}"/><path d="M${ex} ${cg} l${8/K} ${-6/K} v${12/K}z"/>${txt?`<line x1="${ex+8/K}" x2="${tx-22/K}" y1="${cg}" y2="${cg}" style="stroke-width:1;stroke-dasharray:2 3"/><rect class="tag" x="${HOR?tx-12/K:tx-25/K}" y="${HOR?cg-25/K:cg-12/K}" width="${(HOR?24:50)/K}" height="${(HOR?50:24)/K}" rx="${12/K}"/>${T(tx,cg,txt,'tagt',14)}`:''}</g>`;
+ o+=cgLine(c.pts.ldg.cg,'ldg','');
+ o+=cgLine(c.pts.to.cg,'',fmt(c.pts.to.cg,1));
+ if(pv&&pv.hi)o+=cgLine(cc.pts.to.cg,'ghost',fmt(cc.pts.to.cg,1));
+ svg.innerHTML=`<g${HOR?' transform="rotate(-90)"':''}>${o}</g>`;
+}
+
+/* ---------- odometer ---------- */
+function odo(el,str){
+ if(el.dataset.s===str)return;
+ const cs=[...str],same=el.children.length===cs.length&&cs.every((ch,i)=>/\d/.test(ch)===el.children[i].classList.contains('dg'));
+ el.dataset.s=str;
+ if(!same){el.innerHTML=cs.map(ch=>/\d/.test(ch)?'<span class="dg"><span class="ds">'+'0123456789'.split('').map(d=>'<i>'+d+'</i>').join('')+'</span></span>':'<span class="dc">'+esc(ch)+'</span>').join('');void el.offsetWidth}
+ cs.forEach((ch,i)=>{const n=el.children[i];if(/\d/.test(ch))n.firstChild.style.transform=`translateY(${-ch}em)`;else n.textContent=ch});
+}
+
+/* ---------- header and panel ---------- */
+function renderHead(){
+ const a=AC(),l=LD(),c=calc(a,l),t=c.pts.to;
+ $('#acName').innerHTML=a.tail?`${esc(a.tail)} <small>${esc(a.name)}</small>`:esc(a.name);
+ odo($('#oW'),fmt(Math.round(t.w)));odo($('#oC'),fmt(t.cg,1));
+ const room=a.maxTO-t.w;
+ $('#room').innerHTML=room>=0?`Takeoff · <em>${fmt(room)}</em> lb to max`:`Takeoff · <em class="bad">${fmt(-room)} lb over</em>`;
+ $('#lim').innerHTML=c.lim?`Limits <em>${fmt(c.lim[0],1)}–${fmt(c.lim[1],1)}</em>`:'Above envelope';
+ const p=$('#pill'),okc=c.cats.filter(x=>x.ok).map(x=>x.n);
+ p.className='pill '+(c.W.length?'bad':okc.length<a.env.length?'warn':'ok');
+ p.textContent=c.W.length?'Out of limits':okc.length?okc.join(' + '):'In limits';
+}
+function sil(sh,cls){
+ const pad=12,x0=sh.nose-pad,len=sh.tail-sh.nose+2*pad,h=Math.max(sh.span,sh.hSpan)/2+pad;
+ return`<svg class="${cls}" viewBox="${x0} ${-h} ${len} ${2*h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="rotate(-90)" style="--hull:var(--card);--wing:var(--card);--hs:var(--ink)">${airframe(sh)}</g></svg>`;
+}
+function ordered(){const p=S.pins.filter(id=>S.acs.some(a=>a.id===id));return[...p.map(id=>S.acs.find(a=>a.id===id)),...S.acs.filter(a=>!p.includes(a.id))]}
+function renderPanel(){
+ const a=AC(),l=LD(),c=calc(a,l),wr=$('#warn');
+ wr.className='warn '+(c.W.length?'bad':'ok');
+ wr.innerHTML=c.W.length?'<ul>'+c.W.map(w=>`<li>${esc(w)}</li>`).join('')+'</ul>':`Within ${esc(c.cats.filter(x=>x.ok).map(x=>x.n.toLowerCase()).join(' and ')||'all')} limits from takeoff to zero fuel`;
+ $('#legend').innerHTML=a.env.map((e,i)=>`<span><i style="${i?'border:2px dashed var(--ink)':'background:color-mix(in srgb,var(--ok) 30%,transparent);border:2px solid var(--ok)'}"></i>${esc(e.n)}</span>`).join('')+'<span><i style="background:var(--acc);height:4px;vertical-align:3px"></i>Fuel burn</span>';
+ const NM=[['ramp','Ramp',a.maxRamp],['to','Takeoff',a.maxTO],['ldg','Landing',a.maxLdg],['zf','Zero fuel',a.maxLdg]];
+ $('#ptsB').innerHTML=NM.map(([k,n,mx])=>{const p=c.pts[k],ok=p.w<=mx+1e-6&&(k==='ramp'||!a.env[0]||inside(a.env[0].p,p.cg,p.w));return`<tr><td>${n}</td><td>${fmt(p.w)} lb</td><td>${fmt(p.cg,2)}</td><td class="${ok?'okt':'badt'}">${ok?'Within':'Outside'}</td></tr>`}).join('');
+ const f=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v};
+ f('#fG',r2(l.fuel));f('#fT',r2(l.taxi));f('#fB',r2(l.burn));
+ const sel=$('#fP');if(![...sel.options].some(o=>+o.value===+l.ppg))sel.insertAdjacentHTML('beforeend',`<option value="${+l.ppg}">${+l.ppg} lb/gal</option>`);sel.value=String(+l.ppg);
+ const maxF=Math.max(0,Math.min(a.fuel.gal,(a.maxRamp-c.zw)/c.ppg));
+ $('#cap').innerHTML=`Usable capacity <b>${fmt(a.fuel.gal,1)} gal</b>. With this payload you can carry <b>${fmt(Math.floor(maxF*10)/10,1)} gal</b> before max ramp weight.`;
+ $('#sumB').innerHTML=c.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${fmt(r.w,r.fuel?1:0)}</td><td>${fmt(r.arm,1)}</td><td>${fmt(r.w*r.arm)}</td></tr>`).join('')+(l.taxi>0?`<tr><td>Taxi fuel</td><td>−${fmt(l.taxi*c.ppg,1)}</td><td>${fmt(a.fuel.arm,1)}</td><td>−${fmt(l.taxi*c.ppg*a.fuel.arm)}</td></tr>`:'');
+ $('#sumF').innerHTML=`<tr><td>Takeoff</td><td>${fmt(c.pts.to.w)}</td><td>${fmt(c.pts.to.cg,2)}</td><td>${fmt(c.pts.to.m)}</td></tr>`;
+ drawEnv();
+}
+const envS=$('#env');
+function drawEnv(){
+ const W=envS.clientWidth,H=envS.clientHeight;if(!W||!H)return;
+ const a=AC(),c=calc(a,LD()),P=c.pts,pts=[P.to,P.ldg,P.zf];
+ const xs=a.env.flatMap(e=>e.p.map(q=>q[0])).concat(pts.map(p=>p.cg)),ys=a.env.flatMap(e=>e.p.map(q=>q[1])).concat(pts.map(p=>p.w));
+ const xmin=Math.floor(Math.min(...xs)-.6),xmax=Math.ceil(Math.max(...xs)+.6),ymin=Math.floor((Math.min(...ys)-40)/100)*100,ymax=Math.ceil((Math.max(...ys)+40)/100)*100;
+ const ml=46,mr=12,mt=10,mb=26,X=v=>ml+(v-xmin)/(xmax-xmin)*(W-ml-mr),Y=v=>H-mb-(v-ymin)/(ymax-ymin)*(H-mt-mb);
+ const ys2=[50,100,200,250,500,1000].find(s=>(ymax-ymin)/s<=6)||1000,xs2=[.5,1,2,5,10].find(s=>(xmax-xmin)/s<=(W<420?5:8))||10;
+ let o='';
+ for(let v=Math.ceil(ymin/ys2)*ys2;v<=ymax;v+=ys2)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+ for(let v=Math.ceil(xmin/xs2)*xs2;v<=xmax+1e-9;v+=xs2)o+=`<text x="${X(v)}" y="${H-6}" text-anchor="middle">${fmt(v,xs2<1?1:0)}</text><line x1="${X(v)}" x2="${X(v)}" y1="${H-mb}" y2="${H-mb+4}" stroke="var(--mut)"/>`;
+ a.env.forEach((e,i)=>{const d=e.p.map((q,j)=>(j?'L':'M')+X(q[0])+' '+Y(q[1])).join(' ')+'Z';o+=i?`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`:`<path d="${d}" fill="color-mix(in srgb,var(--ok) 16%,transparent)" stroke="var(--ok)" stroke-width="2.2"/>`});
+ o+=`<path d="M${X(P.zf.cg)} ${Y(P.zf.w)} L${X(P.ldg.cg)} ${Y(P.ldg.w)} L${X(P.to.cg)} ${Y(P.to.w)}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linecap="round"/>`;
+ o+=`<rect x="${X(P.zf.cg)-4}" y="${Y(P.zf.w)-4}" width="8" height="8" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/><circle cx="${X(P.ldg.cg)}" cy="${Y(P.ldg.w)}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.4"/><circle cx="${X(P.to.cg)}" cy="${Y(P.to.w)}" r="7" fill="var(--acc)"/>`;
+ const lb=(p,t,dy)=>{const x=X(p.cg),right=x<W-70;o+=`<text class="pl" x="${right?x+11:x-11}" y="${Y(p.w)+dy}" text-anchor="${right?'start':'end'}">${t}</text>`};
+ lb(P.to,'Takeoff',4);if(Math.abs(Y(P.ldg.w)-Y(P.to.w))>16)lb(P.ldg,'Landing',4);if(Math.abs(Y(P.zf.w)-Y(P.ldg.w))>16)lb(P.zf,'Zero fuel',4);
+ envS.innerHTML=o;
+}
+const roE=new ResizeObserver(drawEnv);roE.observe(envS);
+const roS=new ResizeObserver(()=>renderPlane());roS.observe(stage);
+function render(){renderHead();renderPlane();renderPanel();renderTray();$('#swipeHint').textContent=S.acs.length>1&&!shift&&!S.swiped?'Swipe empty space to change aircraft':''}
+function commit(){save();render()}
+
+/* ---------- feedback: sound + haptics ---------- */
+let AX=null,lastT=0;
+function audio(){if(!S.set.sound)return;try{AX=AX||new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume()}catch(e){}}
+function tick(f,len=.04,vol=.05){
+ if(S.set.hap)try{navigator.vibrate&&navigator.vibrate(3)}catch(e){}
+ if(!S.set.sound||!AX)return;const t=performance.now();if(t-lastT<26)return;lastT=t;
+ try{const o=AX.createOscillator(),g=AX.createGain(),n=AX.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(vol,n+.004);g.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(g);g.connect(AX.destination);o.start(n);o.stop(n+len+.01)}catch(e){}
+}
+const thunk=()=>{lastT=0;tick(180,.09,.09)};
+
+/* ---------- toast ---------- */
+let tT;
+function toast(msg,undo){const t=$('#toast');$('#toastT').textContent=msg;$('#toastU').style.display=undo?'':'none';t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
+$('#toastU').onclick=()=>{doUndo();$('#toast').classList.remove('on')};
+function doUndo(){const u=UNDO.pop();if(!u){toast('Nothing to undo');return}S.cur=u.id;S.loads[u.id]=u.l;commit();thunk()}
+const cgDelta=(a,b)=>{const d=b-a;return Math.abs(d)<.005?'CG unchanged':`CG ${fmt(Math.abs(d),2)} in ${d<0?'forward':'aft'}`};
+
+/* ---------- gestures on the airframe ---------- */
+const bub=$('#bub'),ghost=$('#ghost');let G=null;
+function stInfo(id){const a=AC();return id==='fuel'?{n:'Fuel',k:'fuel',arm:a.fuel.arm,max:a.fuel.gal}:a.st.find(s=>s.id===id)}
+function getV(id){const l=LD();return id==='fuel'?+l.fuel||0:+l.st[id]||0}
+function setV(id,v){const l=LD();if(id==='fuel')l.fuel=v;else l.st[id]=v}
+function showBub(x,y,id){const s=stInfo(id),v=getV(id),c=calc(AC(),LD());bub.style.left=x+'px';bub.style.top=(y-34)+'px';bub.classList.add('on');odo($('#bubO'),s.k==='fuel'?fmt(v,1):fmt(v));$('#bubU').textContent=s.k==='fuel'?'gal':'lb';$('#bubS').textContent=`${s.n} · CG ${fmt(c.pts.to.cg,2)}`}
+svg.addEventListener('pointerdown',e=>{
+ audio();const g=e.target.closest('[data-st]');
+ if(!g){G={bg:1,x0:e.clientX,y0:e.clientY,t0:performance.now(),id:e.pointerId};svg.setPointerCapture(e.pointerId);return}
+ const id=g.dataset.st;G={id,x0:e.clientX,y0:e.clientY,lx:e.clientX,t0:performance.now(),mode:null,v0:getV(id),acc:0,pid:e.pointerId};
+ svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove',e=>{
+ if(!G||G.bg)return;const dx=e.clientX-G.x0,dy=e.clientY-G.y0,s=stInfo(G.id);
+ if(!G.mode){
+  if(shift&&s.k!=='fuel'&&G.v0>0&&Math.hypot(dx,dy)>8){G.mode='move';ghost.innerHTML=`${fmt(G.v0)} lb<small>${esc(s.n)}</small>`;ghost.style.display='block';preview={over:clone(LD().st),src:G.id,hi:null};renderPlane()}
+  else if(Math.abs(dx)>7&&Math.abs(dx)>Math.abs(dy)){G.mode='adj';pushUndo();document.body.classList.add('fast')}
+  else return;
+ }
+ if(G.mode==='adj'){
+  const dd=e.clientX-G.lx;G.lx=e.clientX;const sp=Math.abs(dd),fuel=s.k==='fuel',cap=fuel?s.max:(s.max||400);
+  G.acc+=dd*(fuel?.05:.3)*(1+Math.min(sp,40)/7);
+  let v=clamp(G.v0+G.acc,0,cap);G.acc=v-G.v0;v=fuel?Math.round(v*2)/2:Math.round(v);
+  if(v!==getV(G.id)){setV(G.id,v);tick(420+700*(v/cap));renderHead();renderPlane()}
+  showBub(e.clientX,Math.min(G.y0,e.clientY)-20,G.id);
+ }else if(G.mode==='move'){
+  ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+  const el=document.elementFromPoint(e.clientX,e.clientY),t=el&&el.closest?el.closest('[data-st]'):null,tid=t&&t.dataset.st!=='fuel'&&t.dataset.st!==G.id?t.dataset.st:null;
+  if(tid!==preview.hi){preview.hi=tid;const l=LD(),ov=clone(l.st);if(tid){const sv=ov[G.id],dv=ov[tid]||0,a=AC(),D=a.st.find(x=>x.id===tid),Sx=a.st.find(x=>x.id===G.id);if(Sx.k==='seat'&&D.k==='seat'){ov[tid]=sv;ov[G.id]=dv}else{ov[tid]=dv+sv;ov[G.id]=0}}preview.over=ov;renderPlane();if(tid)tick(700)}
+  const c0=calc(AC(),LD()),c1=calc(AC(),LD(),preview.over);
+  ghost.innerHTML=`${fmt(G.v0)} lb<small>${preview.hi?cgDelta(c0.pts.to.cg,c1.pts.to.cg):esc(s.n)}</small>`;
+ }
+});
+function endG(e){
+ if(!G)return;const g=G;G=null;
+ if(g.bg){const dx=e.clientX-g.x0,dy=e.clientY-g.y0;if(!shift&&Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))cycle(dx<0?1:-1);return}
+ if(g.mode==='adj'){document.body.classList.remove('fast');bub.classList.remove('on');const v=getV(g.id);if(v===g.v0)UNDO.pop();else{if(g.id!=='fuel')learn(g.id,v);thunk()}commit()}
+ else if(g.mode==='move'){ghost.style.display='none';const tid=preview&&preview.hi;preview=null;if(tid)doMove(g.id,tid);else renderPlane()}
+ else if(e.type==='pointerup')openKeypad(g.id);
+}
+svg.addEventListener('pointerup',endG);svg.addEventListener('pointercancel',e=>{if(G&&!G.bg&&G.mode==='adj'){document.body.classList.remove('fast');bub.classList.remove('on');commit()}if(G&&G.mode==='move'){ghost.style.display='none';preview=null;renderPlane()}G=null});
+
+function cycle(dir){
+ S.swiped=1;const list=ordered(),i=list.findIndex(a=>a.id===S.cur),n=list[(i+dir+list.length)%list.length];
+ svg.classList.add(dir>0?'out-r':'out-l');S.cur=n.id;save();render();void svg.offsetWidth;svg.classList.remove('out-r','out-l');tick(520,.05,.05);
+}
+
+/* ---------- shift mode moves ---------- */
+function doMove(src,dst){
+ const a=AC(),l=LD(),Sx=a.st.find(x=>x.id===src),D=a.st.find(x=>x.id===dst),sv=+l.st[src]||0,dv=+l.st[dst]||0;if(!sv)return;
+ const before=calc(a,l).pts.to.cg;
+ if(Sx.k==='seat'&&D.k==='seat'){pushUndo();l.st[dst]=sv;l.st[src]=dv;commit();thunk();toast(`${dv?'Swapped':'Moved'} ${Sx.n} ${dv?'and':'to'} ${D.n} · ${cgDelta(before,calc(a,l).pts.to.cg)}`,1);return}
+ openMove(Sx,D);
+}
+function openMove(Sx,D){
+ const a=AC(),l=LD(),sv=+l.st[Sx.id]||0,dv=+l.st[D.id]||0,room=D.max?Math.max(0,D.max-dv):sv;let amt=Math.min(sv,room||sv);
+ openSheet(`<div class="sh"><div><h2>Move weight</h2><p>${esc(Sx.n)} → ${esc(D.n)} · ${fmt(sv)} lb available</p></div><button class="x" data-close>Cancel</button></div>
+ <div class="kv" id="mvV"><b class="odo" id="mvO"></b><span>lb</span></div><div class="ksub" id="mvS"></div>
+ <input type="range" id="mvR" min="0" max="${sv}" step="1" value="${amt}" aria-label="Amount to move">
+ <div class="chips">${[.25,.5,.75,1].map(f=>`<button class="chip" data-f="${f}">${f===1?'All '+fmt(sv):Math.round(f*100)+'%'}</button>`).join('')}${D.max&&room<sv?`<button class="chip rec" data-v="${room}"><small>Fits</small>${fmt(room)}</button>`:''}</div>
+ <button class="primary acc" id="mvGo" style="margin-top:10px">Move</button>`);
+ const R=$('#mvR'),up=()=>{R.value=amt;R.style.setProperty('--p',(sv?amt/sv*100:0)+'%');odo($('#mvO'),fmt(amt));const ov=clone(l.st);ov[Sx.id]=sv-amt;ov[D.id]=dv+amt;const c0=calc(a,l),c1=calc(a,l,ov);const over=D.max&&dv+amt>D.max;$('#mvS').innerHTML=`${cgDelta(c0.pts.to.cg,c1.pts.to.cg)} · <em>${fmt(c1.pts.to.cg,2)} in</em>${over?` · <span style="color:var(--bad)">over ${esc(D.n)} limit</span>`:''}`};
+ R.oninput=()=>{const v=+R.value;if(v!==amt){amt=v;tick(500+600*amt/(sv||1));up()}};
+ $$('.chip',$('#sheetB')).forEach(b=>b.onclick=()=>{amt=b.dataset.v?+b.dataset.v:Math.round(sv*+b.dataset.f);tick(700);up()});
+ scrub($('#mvV'),()=>amt,v=>{amt=clamp(Math.round(v),0,sv);up()},sv,.3);
+ $('#mvGo').onclick=()=>{if(!amt){closeSheet();return}const c0=calc(a,l).pts.to.cg;pushUndo();l.st[Sx.id]=sv-amt;l.st[D.id]=dv+amt;learn(D.id,dv+amt);closeSheet();commit();thunk();toast(`Moved ${fmt(amt)} lb to ${D.n} · ${cgDelta(c0,calc(a,l).pts.to.cg)}`,1)};
+ up();
+}
+function scrub(el,get,set,cap,rate){
+ let s=null;el.addEventListener('pointerdown',e=>{audio();s={x:e.clientX,v:get()};el.setPointerCapture(e.pointerId);document.body.classList.add('fast')});
+ el.addEventListener('pointermove',e=>{if(!s)return;const dd=e.clientX-s.x;s.x=e.clientX;s.v=clamp(s.v+dd*rate*(1+Math.min(Math.abs(dd),40)/7),0,cap);const b=get();set(s.v);if(get()!==b)tick(420+700*get()/(cap||1))});
+ const end=()=>{s=null;document.body.classList.remove('fast')};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+
+/* ---------- sheets ---------- */
+const sheet=$('#sheet'),scrim=$('#scrim'),panel=$('#panel'),narrow=()=>innerWidth<860;
+function openSheet(html,cls=''){closeTray();$('#toast').classList.remove('on');$('#sheetB').innerHTML=html;sheet.className='sheet open '+cls;sheet.scrollTop=0;scrim.classList.add('on');$$('[data-close]',sheet).forEach(b=>b.onclick=closeSheet)}
+function closeSheet(){sheet.classList.remove('open');if(!panel.classList.contains('open'))scrim.classList.remove('on')}
+function openPanel(sec){closeTray();if(narrow()){panel.classList.add('open');scrim.classList.add('on');panel.scrollTop=0}drawEnv();if(sec)setTimeout(()=>$(sec).scrollIntoView({behavior:'smooth',block:'start'}),narrow()?320:0)}
+function closePanel(){panel.classList.remove('open');if(!sheet.classList.contains('open'))scrim.classList.remove('on')}
+scrim.onclick=()=>{closeSheet();closePanel()};$('#pClose').onclick=closePanel;$('#pill').onclick=()=>openPanel();
+
+/* ---------- keypad ---------- */
+function openKeypad(id){
+ const a=AC(),l=LD(),s=stInfo(id),fuel=s.k==='fuel',cur=getV(id);let buf=null;
+ const val=()=>buf==null?cur:(parseFloat(buf)||0);
+ let chips;
+ if(fuel)chips=[[0,'Empty'],[a.fuel.gal*.25,'¼'],[a.fuel.gal*.5,'½'],[a.fuel.gal*.75,'¾'],[a.fuel.gal,'Full '+fmt(a.fuel.gal,1)]].map(([v,t])=>`<button class="chip" data-v="${r2(v)}">${t}</button>`).join('');
+ else{const rec=suggest(a,s);chips=rec.map((v,i)=>`<button class="chip rec" data-v="${v}">${i?'':'<small>Usual</small>'}${fmt(v)}</button>`).join('')+(s.k==='seat'?[0,120,150,170,190,210,230]:[0,10,20,30,50,s.max||100]).filter(v=>!rec.includes(v)).map(v=>`<button class="chip" data-v="${v}">${v?fmt(v):'Empty'}</button>`).join('')}
+ openSheet(`<div class="sh"><div><h2>${esc(s.n)}</h2><p>Arm ${fmt(s.arm,1)} in${s.max?` · max ${fmt(s.max,fuel?1:0)} ${fuel?'gal':'lb'}`:''}${fuel?'':' · drag the number to adjust'}</p></div><button class="x" data-close>Cancel</button></div>
+ <div class="kv" id="kpV"><b class="odo" id="kpO"></b><span>${fuel?'gal':'lb'}</span></div><div class="ksub" id="kpS"></div>
+ ${!fuel&&suggest(a,s).length?'<div class="clab">From your history first</div>':''}<div class="chips">${chips}</div>
+ <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'del'].map(k=>`<button data-k="${k}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'<svg width="26" height="20" viewBox="0 0 26 20"><path d="M8 2h15v16H8L2 10z M13 7l6 6M19 7l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>':k}</button>`).join('')}</div>
+ <button class="primary" id="kpGo">Set ${esc(s.n.toLowerCase())}</button>`);
+ const up=()=>{const v=val();odo($('#kpO'),buf!=null&&buf.endsWith('.')?fmt(Math.floor(v))+'.':fmt(v,fuel||(buf&&buf.includes('.'))?1:0));const ov=fuel?null:Object.assign(clone(l.st),{[id]:v});const c0=calc(a,l);const c1=fuel?calc(a,Object.assign(clone(l),{fuel:v})):calc(a,l,ov);$('#kpS').innerHTML=fuel?`<em>${fmt(v*c0.ppg)} lb</em> · CG ${fmt(c1.pts.to.cg,2)} in`:`CG ${fmt(c0.pts.to.cg,2)} → <em>${fmt(c1.pts.to.cg,2)} in</em>${s.max&&v>s.max?' · <span style="color:var(--bad)">over limit</span>':''}`};
+ $$('[data-k]',sheet).forEach(b=>b.onclick=()=>{audio();const k=b.dataset.k;if(k==='del')buf=(buf==null?String(cur):buf).slice(0,-1);else if(k==='.'){buf=buf==null?'0.':buf.includes('.')?buf:buf+'.'}else buf=(buf==null||buf==='0'?'':buf)+k;if(buf.length>6)buf=buf.slice(0,6);tick(650+Number(k==='del'?0:k==='.'?5:k)*40);up()});
+ $$('.chip',sheet).forEach(b=>b.onclick=()=>{buf=String(+b.dataset.v);tick(720);up()});
+ scrub($('#kpV'),val,v=>{buf=String(fuel?Math.round(v*2)/2:Math.round(v));up()},fuel?a.fuel.gal:(s.max||400),fuel?.05:.3);
+ $('#kpGo').onclick=()=>{const v=Math.max(0,val());if(v!==cur){pushUndo();setV(id,v);if(!fuel)learn(id,v)}closeSheet();commit();thunk()};
+ up();
+}
+
+/* ---------- fuel inputs ---------- */
+for(const [sel,k] of [['#fG','fuel'],['#fT','taxi'],['#fB','burn']])$(sel).addEventListener('input',e=>{const l=LD();l[k]=Math.max(0,parseFloat(e.target.value)||0);save();renderHead();renderPlane();renderPanel()});
+$('#fP').onchange=e=>{LD().ppg=+e.target.value;commit()};
+
+/* ---------- FAB tray: tap to open, or hold and slide to a button and release ---------- */
+const IC={
+ ac:'<path d="M10 2v6L3 12v2l7-2v4l-2 2v1l4-1 4 1v-1l-2-2v-4l7 2v-2l-7-4V2a2 2 0 0 0-4 0z" fill="currentColor" transform="translate(-2 0)"/>',
+ sh:'<path d="M4 7h13l-3-3M16 13H3l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ fu:'<path d="M5 18V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v14M3 18h12M13 7h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ li:'<path d="M4 15l4-5 3 3 5-7M3 18h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ ed:'<path d="M4 16l1-4 9-9 3 3-9 9zM12 5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ un:'<path d="M7 5L3 9l4 4M3 9h9a5 5 0 0 1 0 10H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+ vw:'<path d="M3 7V3h4M17 7V3h-4M3 13v4h4M17 13v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ st:'<circle cx="10" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+function renderTray(){
+ const v=S.set.view==='auto'?(Math.min(stage.clientWidth,stage.clientHeight)<900?'cabin':'whole'):S.set.view;
+ const items=[['settings','st','Settings'],['edit','ed','Edit aircraft'],['view','vw',v==='cabin'?'Whole airplane':'Zoom to cabin'],['fuel','fu','Fuel'],['sheet','li','Load sheet'],['undo','un','Undo'],['shift','sh',shift?'Shift mode on':'Shift weights'],['aircraft','ac','Aircraft']];
+ $('#tray').innerHTML=items.map(([k,i,t],n)=>`<button data-act="${k}" class="${k==='shift'&&shift?'act':''}" style="transition-delay:${(items.length-1-n)*18}ms"><svg viewBox="0 0 20 20">${IC[i]}</svg>${t}</button>`).join('');
+ stage.classList.toggle('shift',shift);
+}
+const fab=$('#fab'),tray=$('#tray');let F=null;
+function openTray(){tray.classList.add('on');fab.classList.add('on')}
+function closeTray(){tray.classList.remove('on');fab.classList.remove('on');$$('#tray button').forEach(b=>b.classList.remove('hov'))}
+fab.addEventListener('pointerdown',e=>{audio();F={was:tray.classList.contains('on'),t:performance.now()};fab.setPointerCapture(e.pointerId);openTray();tick(600)});
+fab.addEventListener('pointermove',e=>{if(!F)return;const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest?el.closest('#tray button'):null;$$('#tray button').forEach(x=>x.classList.toggle('hov',x===b));if(b&&b!==F.h){F.h=b;tick(800)}else if(!b)F.h=null});
+fab.addEventListener('pointerup',e=>{if(!F)return;const f=F;F=null;if(f.h){f.h.classList.remove('hov');act(f.h.dataset.act);return}if(f.was&&performance.now()-f.t<400)closeTray()});
+tray.addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.act)});
+function act(k){
+ tick(700);
+ if(k!=='shift'&&k!=='undo'&&k!=='view')closeTray();
+ if(k==='aircraft')openPicker();
+ else if(k==='shift'){shift=!shift;closeTray();render();toast(shift?'Shift mode: drag a load onto another seat or bay':'Shift mode off')}
+ else if(k==='fuel')openPanel('#fuelSec');
+ else if(k==='sheet')openPanel();
+ else if(k==='edit')openEditor(AC());
+ else if(k==='undo')doUndo();
+ else if(k==='view'){const cur=S.set.view==='auto'?(Math.min(stage.clientWidth,stage.clientHeight)<900?'cabin':'whole'):S.set.view;S.set.view=cur==='cabin'?'whole':'cabin';save();render()}
+ else if(k==='settings')openSettings();
+}
+$('#shiftDone').onclick=()=>{shift=false;render()};
+$('#acBtn').onclick=openPicker;
+
+/* ---------- aircraft picker ---------- */
+function openPicker(){
+ const pinSvg=on=>`<svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 2h6l-1 5 3 3v1H5v-1l3-3zM10 11v7" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+ openSheet(`<div class="sh"><div><h2>Aircraft</h2><p>Pinned first. Copy a profile to add another tail number.</p></div><button class="x" data-close>Done</button></div>
+ <div class="acl">${ordered().map(a=>`<div class="acr${a.id===S.cur?' on':''}" role="button" tabindex="0" data-pick="${esc(a.id)}">${sil(a.shape,'sil')}<div><b>${esc(a.tail||a.name)}</b><small>${a.tail?esc(a.name)+' · ':''}${fmt(a.empty.w)} lb empty · ${a.st.filter(s=>s.k==='seat').length} seats</small></div><button class="pinb" data-dup="${esc(a.id)}" aria-label="Duplicate as new tail number"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="6" y="6" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13 3H5a2 2 0 0 0-2 2v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="pinb${S.pins.includes(a.id)?' on':''}" data-pin="${esc(a.id)}" aria-label="Pin ${esc(a.name)}">${pinSvg(S.pins.includes(a.id))}</button></div>`).join('')}</div>
+ <div class="row2" style="margin-top:12px"><button class="second" id="pkNew">New aircraft</button><button class="second" id="pkImp">Paste aircraft</button></div>`);
+ $('#sheetB').onclick=e=>{const dp=e.target.closest('[data-dup]');if(dp){openDup(S.acs.find(a=>a.id===dp.dataset.dup));return}const p=e.target.closest('[data-pin]');if(p){const id=p.dataset.pin;S.pins=S.pins.includes(id)?S.pins.filter(x=>x!==id):[...S.pins,id];save();openPicker();tick(800);return}const r=e.target.closest('[data-pick]');if(r){S.cur=r.dataset.pick;save();closeSheet();render();thunk()}};
+ $('#pkNew').onclick=e=>{e.stopPropagation();const n=clone(S.acs.find(a=>a.id==='c172s')||TPL[1]);n.id='u'+Date.now();n.name='My aircraft';delete n.def;S.acs.push(n);S.cur=n.id;save();render();openEditor(n)};
+ $('#pkImp').onclick=e=>{e.stopPropagation();openSheet(`<div class="sh"><div><h2>Paste aircraft</h2><p>Paste JSON copied from Edit aircraft</p></div><button class="x" data-close>Cancel</button></div><textarea id="impT" spellcheck="false"></textarea><button class="primary" id="impGo" style="margin-top:10px">Add aircraft</button>`);
+  $('#impGo').onclick=()=>{try{const o=JSON.parse($('#impT').value);if(!o.empty||!Array.isArray(o.st)||!Array.isArray(o.env)||!o.shape||!o.fuel)throw 0;o.id='u'+Date.now();o.name=String(o.name||'Imported');S.acs.push(o);S.cur=o.id;save();closeSheet();render();o.tail='';toast('Added '+o.name)}catch(err){toast('That isn’t a Loadout aircraft')}}};
+}
+
+function openDup(src){
+ openSheet(`<div class="sh"><div><h2>New tail number</h2><p>Copy of ${esc(src.tail?src.tail+' · ':'')}${esc(src.name)} with its stations, envelope and outline</p></div><button class="x" data-close>Cancel</button></div>
+ <div class="eg"><label style="grid-column:1/3">Tail number<input id="dT" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="N12345"></label>
+ <label>Empty weight (lb)<input id="dW" type="number" step="any" inputmode="decimal" value="${src.empty.w}"></label><label>Empty arm (in)<input id="dA" type="number" step="any" inputmode="decimal" value="${src.empty.arm}"></label></div>
+ <button class="primary" id="dGo" style="margin-top:14px">Add aircraft</button>`);
+ $('#dT').oninput=e=>{const p=e.target.selectionStart;e.target.value=e.target.value.toUpperCase();e.target.setSelectionRange(p,p)};
+ $('#dGo').onclick=()=>{const t=$('#dT').value.trim().toUpperCase();if(!t){toast('Enter a tail number');return}const o=clone(src);o.id='u'+Date.now();o.tail=t;o.empty={w:parseFloat($('#dW').value)||src.empty.w,arm:parseFloat($('#dA').value)||src.empty.arm};S.acs.push(o);if(S.loads[src.id])S.loads[o.id]=clone(S.loads[src.id]);S.cur=o.id;save();closeSheet();render();thunk();toast('Added '+t)};
+ setTimeout(()=>$('#dT').focus(),350);
+}
+
+/* ---------- settings ---------- */
+function openSettings(){
+ const seg=(k,opts)=>`<div class="seg" data-set="${k}">${opts.map(([v,t])=>`<button data-v="${v}" class="${String(S.set[k])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
+ const looks=[['auto','Auto','linear-gradient(90deg,#e9eaec 50%,#141517 50%)','#ff4f00'],['alu','Aluminium','#e9eaec','#0e0f11'],['graphite','Graphite','#141517','#eceef0'],['blueprint','Blueprint','#0d3a6e','#f2f7ff']];
+ const nh=Object.values(S.hist).reduce((t,h)=>t+Object.values(h).reduce((u,a)=>u+a.length,0),0);
+ openSheet(`<div class="sh"><div><h2>Settings</h2></div><button class="x" data-close>Done</button></div>
+ <div class="set"><span>Look</span><div class="looks">${looks.map(([v,t,bg,c])=>`<button class="look${S.set.look===v?' on':''}" data-look="${v}"><i style="background:${bg};--c:${c}"></i>${t}</button>`).join('')}</div></div>
+ <div class="set"><span>Switching aircraft</span><small>Tap the aircraft name, or swipe empty space beside the airframe. Pinned aircraft come first.</small></div>
+ <div class="set"><span>Airframe view</span>${seg('view',[['auto','Auto'],['cabin','Cabin'],['whole','Whole']])}</div>
+ <div class="set"><span>Sound</span>${seg('sound',[['true','On'],['false','Off']])}</div>
+ <div class="set"><span>Haptics</span>${seg('hap',[['true','On'],['false','Off']])}<small>Vibration works on Android. iPhone browsers don’t allow it.</small></div>
+ <div class="set"><span>Learn my loads</span>${seg('learn',[['true','On'],['false','Off']])}<small>Remembers the weights you set (${nh} saved) and fills seats on new aircraft with your usual numbers.</small></div>
+ <div class="row2"><button class="second" id="stClr">Clear history</button><button class="second" id="stRst">Reset this load</button></div>`);
+ $$('[data-set]',sheet).forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S.set[g.dataset.set]=v;applyLook();save();render();tick(700);openSettings()});
+ $$('[data-look]',sheet).forEach(b=>b.onclick=()=>{S.set.look=b.dataset.look;applyLook();save();render();tick(700);openSettings()});
+ $('#stClr').onclick=()=>{S.hist={};S.ghist={};save();toast('History cleared');openSettings()};
+ $('#stRst').onclick=()=>{pushUndo();const a=AC();S.loads[a.id]=defLoad(a);closeSheet();commit();toast('Load reset to your usual',1)};
+}
+function applyLook(){const r=document.documentElement;if(S.set.look==='auto')r.removeAttribute('data-look');else r.setAttribute('data-look',S.set.look)}
+
+/* ---------- aircraft editor ---------- */
+const SH=[['nose','Nose tip arm'],['fw','Firewall arm'],['w','Cabin width'],['cab','Cabin end arm'],['tail','Tail arm'],['wLE','Wing LE arm'],['ch','Root chord'],['tip','Tip chord'],['span','Wingspan'],['hLE','Stab LE arm'],['hCh','Stab chord'],['hSpan','Stab span'],['nx','Engine offset'],['nf','Nacelle front'],['nt','Nacelle end'],['nw','Nacelle width']];
+function openEditor(src){
+ const a=clone(src),isT=TPL.some(t=>t.id===a.id);
+ const f=(p,l,v,st='any')=>`<label>${l}<input type="number" step="${st}" inputmode="decimal" data-f="${p}" value="${v}"></label>`;
+ const strow=s=>`<div class="str" data-id="${esc(s.id||'')}"><input data-k="n" value="${esc(s.n)}" aria-label="Name"><select data-k="k" aria-label="Type"><option value="seat"${s.k==='seat'?' selected':''}>Seat</option><option value="bag"${s.k==='bag'?' selected':''}>Baggage</option></select><select data-k="side" aria-label="Side"><option value="L"${s.side==='L'?' selected':''}>Left</option><option value="C"${s.side==='C'||!s.side?' selected':''}>Center</option><option value="R"${s.side==='R'?' selected':''}>Right</option></select><input data-k="arm" type="number" step="any" inputmode="decimal" value="${s.arm}" aria-label="Arm"><input data-k="max" type="number" step="any" inputmode="decimal" value="${s.max||''}" placeholder="—" aria-label="Max"><button class="del" data-del aria-label="Remove">×</button></div>`;
+ const envBlock=(e,i)=>`<div class="envb"><div class="eg" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Category name<input data-en value="${esc(e.n)}"></label>${i?'<button class="del" data-edel style="width:auto;padding:0 12px;height:40px">Remove</button>':''}</div><label style="margin-top:6px">CG, weight pairs going around the envelope<textarea data-ep spellcheck="false">${e.p.map(q=>q.join(', ')).join('\n')}</textarea></label></div>`;
+ const combTxt=(a.comb||[]).map(c=>c.ids.map(id=>(a.st.find(s=>s.id===id)||{}).n).join(' + ')+' <= '+c.max).join('\n');
+ openSheet(`<div class="ed"><div class="sh"><div><h2>Edit aircraft</h2><p>${esc(a.sub||'Arms in inches aft of datum')}</p></div><button class="x" data-close>Cancel</button></div>
+ <div class="prev" id="edPrev"></div>
+ <h3>Basics</h3><div class="eg"><label>Tail number<input data-f="tail" autocapitalize="characters" spellcheck="false" placeholder="N12345" value="${esc(a.tail||'')}"></label><label>Model<input data-f="name" value="${esc(a.name)}"></label>${f('empty.w','Empty weight (lb)',a.empty.w)}${f('empty.arm','Empty arm (in)',a.empty.arm)}${f('maxRamp','Max ramp (lb)',a.maxRamp)}${f('maxTO','Max takeoff (lb)',a.maxTO)}${f('maxLdg','Max landing (lb)',a.maxLdg)}</div>
+ <h3>Fuel</h3><div class="eg eg3">${f('fuel.gal','Usable gal',a.fuel.gal)}${f('fuel.arm','Arm',a.fuel.arm)}${f('fuel.ppg','lb/gal',a.fuel.ppg)}</div>
+ <h3>Stations</h3><div class="str"><span class="hd">Name</span><span class="hd">Type</span><span class="hd">Side</span><span class="hd">Arm</span><span class="hd">Max lb</span><span></span></div><div id="edSt">${a.st.map(strow).join('')}</div><button class="second" id="edAdd">Add station</button>
+ <h3>Combined limits</h3><label>One per line, using station names<textarea id="edComb" spellcheck="false" placeholder="Baggage A + Baggage B <= 120">${esc(combTxt)}</textarea></label>
+ <h3>CG envelopes</h3><div id="edEnv">${a.env.map(envBlock).join('')}</div><button class="second" id="edEnvAdd">Add category</button>
+ <h3>Airframe outline</h3><div class="eg eg3">${SH.map(([k,l])=>f('shape.'+k,l,a.shape[k]||0)).join('')}</div>
+ <label class="chk"><input type="checkbox" data-c="shape.high"${a.shape.high?' checked':''}>High wing</label><label class="chk"><input type="checkbox" data-c="shape.ttail"${a.shape.ttail?' checked':''}>T-tail</label>
+ <button class="primary" id="edSave" style="margin-top:16px">Save aircraft</button>
+ <div class="row2"><button class="second" id="edDup">Duplicate</button><button class="second" id="edCopy">Copy as JSON</button></div>
+ <button class="second" id="edDel" style="color:var(--bad)">${isT?'Restore template values':'Delete aircraft'}</button></div>`,'tall');
+ const B=$('#sheetB');
+ const read=()=>{
+  const o=clone(src);
+  $$('[data-f]',B).forEach(i=>{const p=i.dataset.f.split('.'),v=i.type==='number'?parseFloat(i.value):i.value;let t=o;for(let j=0;j<p.length-1;j++)t=t[p[j]];t[p[p.length-1]]=i.type==='number'?(isFinite(v)?v:0):v});
+  $$('[data-c]',B).forEach(i=>{o.shape[i.dataset.c.split('.')[1]]=i.checked?1:0});
+  o.st=$$('#edSt .str',B).map((r,i)=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value,old=src.st.find(s=>s.id===r.dataset.id);const s={id:r.dataset.id||('s'+Date.now().toString(36)+i),n:g('n')||'Station',k:g('k'),side:g('side'),arm:parseFloat(g('arm'))||0};const mx=parseFloat(g('max'));if(mx>0)s.max=mx;if(old&&old.d)s.d=old.d;return s});
+  o.comb=$('#edComb').value.split('\n').map(line=>{const m=line.match(/^(.*?)<=?\s*([\d.]+)\s*$/);if(!m)return null;const ids=m[1].split('+').map(n=>n.trim().toLowerCase()).map(n=>(o.st.find(s=>s.n.toLowerCase()===n)||{}).id).filter(Boolean);return ids.length>1?{n:m[1].trim(),ids,max:+m[2]}:null}).filter(Boolean);
+  o.env=$$('.envb',B).map(b=>({n:b.querySelector('[data-en]').value||'Envelope',p:b.querySelector('[data-ep]').value.split('\n').map(l=>l.split(/[,\s]+/).filter(Boolean).map(Number)).filter(q=>q.length===2&&q.every(isFinite))})).filter(e=>e.p.length>=3);
+  return o;
+ };
+ const prev=()=>{try{const o=read();$('#edPrev').innerHTML=sil(o.shape,'')}catch(e){}};
+ B.oninput=prev;prev();
+ B.onclick=e=>{if(e.target.closest('[data-del]'))e.target.closest('.str').remove();if(e.target.closest('[data-edel]'))e.target.closest('.envb').remove()};
+ $('#edAdd').onclick=()=>$('#edSt').insertAdjacentHTML('beforeend',strow({n:'New',k:'bag',side:'C',arm:Math.round((a.st.at(-1)||{arm:100}).arm+20)}));
+ $('#edEnvAdd').onclick=()=>$('#edEnv').insertAdjacentHTML('beforeend',envBlock({n:'Utility',p:(a.env[0]||{p:[]}).p},1));
+ $('#edSave').onclick=()=>{const o=read();o.tail=(o.tail||'').trim().toUpperCase();if(!(o.empty.w>0)||!o.st.length||!o.env.length||!(o.fuel.gal>=0)||!(o.shape.tail>o.shape.nose)){toast('Check empty weight, stations, envelope and outline');return}const i=S.acs.findIndex(x=>x.id===o.id);S.acs[i]=o;closeSheet();commit();toast('Saved '+(o.tail||o.name))};
+ $('#edDup').onclick=()=>openDup(read());
+ $('#edCopy').onclick=()=>{const txt=JSON.stringify(read());navigator.clipboard.writeText(txt).then(()=>toast('Copied aircraft JSON'),()=>{$('#edComb').value=txt;$('#edComb').select();toast('Copy the selected text')})};
+ $('#edDel').onclick=()=>{if(isT){const t=clone(TPL.find(x=>x.id===a.id)),i=S.acs.findIndex(x=>x.id===a.id);S.acs[i]=t;closeSheet();commit();toast('Template restored')}else{if($('#edDel').dataset.sure){S.acs=S.acs.filter(x=>x.id!==a.id);S.pins=S.pins.filter(x=>x!==a.id);delete S.loads[a.id];S.cur=S.acs[0].id;closeSheet();commit();toast('Deleted')}else{$('#edDel').dataset.sure=1;$('#edDel').textContent='Tap again to delete'}}};
+}
+
+/* ---------- boot ---------- */
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closePanel();closeTray()}if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();doUndo()}});
+addEventListener('pointerdown',e=>{if(tray.classList.contains('on')&&!e.target.closest('#tray,#fab'))closeTray()},true);
+applyLook();render();
+}
+</script>
+</body>
+</html>
