@@ -50,12 +50,12 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-
 .rd small{display:block;font-size:13px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd small em{font-style:normal;font-weight:600}
 .rd small em.bad{color:var(--bad)}
-.odo{display:inline-flex;line-height:1;height:1em;overflow:hidden;vertical-align:bottom}
-.dg{display:inline-block;height:1em;overflow:hidden}
-.ds{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.18,1.35,.4,1)}
-.ds i{display:block;height:1em;line-height:1em;font-style:normal}
+.odo{white-space:nowrap}
+.dg{display:inline-block;position:relative;line-height:1.2;clip-path:inset(0)}
+.dg>b{visibility:hidden;font:inherit;letter-spacing:inherit}
+.ds{position:absolute;left:0;top:0;width:100%;text-align:center;transition:transform .55s cubic-bezier(.18,1.35,.4,1)}
+.ds i{display:block;height:1.2em;line-height:1.2;font-style:normal}
 .fast .ds{transition-duration:.16s}
-.dc{display:inline-block;line-height:1em}
 #stage{position:relative;touch-action:none;overflow:hidden}
 #plane{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .35s cubic-bezier(.2,.9,.2,1),opacity .35s}
 #plane.out-l{transform:translateX(-40%);opacity:0;transition:none}
@@ -95,8 +95,9 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-
 #bub{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-100%) scale(.6);opacity:0;transition:transform .18s cubic-bezier(.2,1.5,.4,1),opacity .12s;background:var(--ink);color:var(--bg);padding:8px 14px 9px;border-radius:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #bub.on{transform:translate(-50%,-100%) scale(1);opacity:1}
 #bub b{font-size:34px;font-weight:700;letter-spacing:-.02em}
-#bub span{font-size:14px;margin-left:3px;opacity:.7}
+#bub .bt>span{font-size:14px;margin-left:3px;opacity:.7}
 #bub small{display:block;font-size:13px;opacity:.75;white-space:nowrap}
+#bub .bt{white-space:nowrap;line-height:1.1}
 #ghost{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-130%);background:var(--acc);color:#fff;font-weight:700;padding:8px 12px;border-radius:12px;font-size:15px;white-space:nowrap;display:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 #ghost small{display:block;font-weight:500;font-size:13px;opacity:.9}
 #shiftPill{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:10px;background:var(--acc);color:#fff;padding:6px 6px 6px 14px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(255,79,0,.3)}
@@ -118,6 +119,13 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:22px 22px 0 0;padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateY(105%);transition:transform .34s cubic-bezier(.2,.9,.2,1);touch-action:pan-y;-webkit-user-select:text;user-select:text}
 .sheet.open{transform:none}
+.sheet,.panel{overscroll-behavior:contain}
+.sheet.drag,.panel.drag{transition:none!important}
+.pad{z-index:56;max-width:520px}
+input[data-n]{cursor:ew-resize;caret-color:transparent;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+input[data-n].scr{box-shadow:0 0 0 2px var(--acc);border-radius:10px}
+.inp:has(input.scr){box-shadow:0 0 0 2px var(--acc)}
+.inp:has(input.scr) input.scr{box-shadow:none}
 .sheet.tall{height:92%}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -125,8 +133,9 @@ header{padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-
 .sh p{margin:2px 0 0;font-size:13px;color:var(--mut)}
 .x{min-height:40px;padding:0 14px;border-radius:20px;background:var(--tab);font-weight:600;font-size:14px}
 .kv{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:8px 0 2px;touch-action:none;cursor:ew-resize}
-.kv b{font-size:64px;font-weight:700;letter-spacing:-.04em}
-.kv span{font-size:20px;color:var(--mut)}
+.kv b{font-size:64px;font-weight:700;letter-spacing:-.03em}
+.kv{white-space:nowrap;min-height:84px}
+.kv>span{font-size:20px;color:var(--mut)}
 .ksub{text-align:center;font-size:14px;color:var(--mut);min-height:20px;white-space:nowrap}
 .ksub em{font-style:normal;font-weight:600;color:var(--ink)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
@@ -254,9 +263,9 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
   <table style="margin-top:12px"><thead><tr><th></th><th>Weight</th><th>CG</th><th>Limits</th></tr></thead><tbody id="ptsB"></tbody></table>
   <section id="fuelSec"><h3>Fuel</h3>
    <div class="fgrid">
-    <label for="fG">On board<span class="inp"><input id="fG" type="number" inputmode="decimal" step="0.5" min="0"><i>gal</i></span></label>
-    <label for="fT">Taxi and runup<span class="inp"><input id="fT" type="number" inputmode="decimal" step="0.1" min="0"><i>gal</i></span></label>
-    <label for="fB">Flight burn<span class="inp"><input id="fB" type="number" inputmode="decimal" step="0.5" min="0"><i>gal</i></span></label>
+    <label for="fG">On board<span class="inp"><input id="fG" data-n="gal" data-l="Fuel on board"><i>gal</i></span></label>
+    <label for="fT">Taxi and runup<span class="inp"><input id="fT" data-n="taxi" data-l="Taxi and runup fuel"><i>gal</i></span></label>
+    <label for="fB">Flight burn<span class="inp"><input id="fB" data-n="burn" data-l="Flight burn"><i>gal</i></span></label>
     <label for="fP">Fuel type<span class="inp"><select id="fP"><option value="6">100LL · 6.0 lb/gal</option><option value="6.7">Jet-A · 6.7 lb/gal</option></select></span></label>
    </div>
    <p class="cap" id="cap"></p>
@@ -267,10 +276,12 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
 </div>
 <div id="tray"></div>
 <button id="fab" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 5v16M5 13h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-<div id="bub"><b class="odo" id="bubO"></b><span id="bubU">lb</span><small id="bubS"></small></div>
+<div id="bub"><div class="bt"><b class="odo" id="bubO"></b><span id="bubU">lb</span></div><small id="bubS"></small></div>
 <div id="ghost"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetB"></div></div>
+<div class="scrim" id="scrim2" style="z-index:53"></div>
+<div class="sheet pad" id="pad"><div class="grab"></div><div id="padB"></div></div>
 <div id="toast"><span id="toastT"></span><button id="toastU">Undo</button></div>
 <script>
 {
@@ -320,6 +331,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt=(x,d=0)=>(+x||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const r2=x=>Math.round(x*100)/100;
+const nfmt=(x,d)=>(+x||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.acs))S={acs:[],cur:'c172s',loads:{},hist:{},ghist:{},pins:['c172s','pa28181'],set:{sw:'tabs',view:'auto',look:'auto',sound:true,hap:true,learn:true}};
@@ -392,6 +404,13 @@ function airframe(sh){
  if(sh.high)return prop+(sh.ttail?'':both(hs))+body+(sh.ttail?both(hs):'')+fin+`<g class="hiw">${both(wing)}</g>`;
  return prop+both(wing)+nac+(sh.ttail?'':both(hs))+body+fin+(sh.ttail?both(hs):'');
 }
+function geoms(a){
+ const g=a.st.map(s=>stGeo(a,s));
+ for(let i=0;i<g.length;i++)for(let j=0;j<g.length;j++){if(i===j)continue;const A=g[i],B=g[j];
+  if(A.y>B.y||A.x>=B.x+B.w-.01||B.x>=A.x+A.w-.01)continue;
+  if(A.y+A.d>B.y-1.5){const m=(A.y+A.d+B.y)/2;A.d=Math.max(8,m-.75-A.y);const e=B.y+B.d;B.y=m+.75;B.d=Math.max(8,e-B.y)}}
+ return g;
+}
 function stGeo(a,s){
  const sh=a.shape,d=s.d||(s.k==='seat'?22:26),y=s.arm-d/2,hw=Math.max(6,Math.min(hwAt(sh,y),hwAt(sh,y+d))-3);
  let w,x;
@@ -411,7 +430,7 @@ function renderPlane(){
  HOR=cw/chh>1.15;
  let y0,y1;
  if(mode==='whole'){y0=sh.nose-14;y1=sh.tail+14}
- else{const ys=a.st.flatMap(s=>{const g=stGeo(a,s);return[g.y,g.y+g.d]}).concat([a.fuel.arm-14,a.fuel.arm+14]);y0=Math.min(...ys)-26;y1=Math.max(...ys)+22}
+ else{const ys=geoms(a).flatMap(g=>[g.y,g.y+g.d]).concat([a.fuel.arm-14,a.fuel.arm+14]);y0=Math.min(...ys)-26;y1=Math.max(...ys)+22}
  const len=y1-y0,need=sh.w/2+52,along=HOR?cw:chh,across=HOR?chh:cw;
  K=Math.min(along/len,across/(2*need))*.96;
  const vA=along/K,vX=across/K,yc=(y0+y1)/2;
@@ -422,6 +441,13 @@ function renderPlane(){
  // limit band at takeoff weight
  const cc=pv?calc(a,l,pv.over):c;
  if(c.lim){const bw=sh.w/2+8,ok=!c.W.length;o+=`<rect class="band${ok?'':' badb'}" x="${-bw}" y="${c.lim[0]}" width="${2*bw}" height="${Math.max(.5,c.lim[1]-c.lim[0])}"/><line class="bl${ok?'':' badl'}" x1="${-bw}" x2="${bw}" y1="${c.lim[0]}" y2="${c.lim[0]}"/><line class="bl${ok?'':' badl'}" x1="${-bw}" x2="${bw}" y1="${c.lim[1]}" y2="${c.lim[1]}"/>`}
+ // CG lines sit under the ruler, tanks and stations; only the readout tag is on top
+ const ex=sh.w/2+8,tx=vX/2-30/K;
+ const cgLine=(cg,cls,tag)=>`<g class="cgl ${cls}"><line x1="${-ex}" x2="${ex}" y1="${cg}" y2="${cg}"/><path d="M${ex} ${cg} l${8/K} ${-6/K} v${12/K}z"/>${tag?`<line x1="${ex+8/K}" x2="${tx-22/K}" y1="${cg}" y2="${cg}" style="stroke-width:1;stroke-dasharray:2 3"/>`:''}</g>`;
+ const cgTag=(cg,cls,txt)=>`<g class="cgl ${cls}"><rect class="tag" x="${HOR?tx-12/K:tx-25/K}" y="${HOR?cg-25/K:cg-12/K}" width="${(HOR?24:50)/K}" height="${(HOR?50:24)/K}" rx="${12/K}"/>${T(tx,cg,txt,'tagt',14)}</g>`;
+ o+=cgLine(c.pts.ldg.cg,'ldg',0)+cgLine(c.pts.to.cg,'',1);
+ let tags=cgTag(c.pts.to.cg,'',fmt(c.pts.to.cg,1));
+ if(pv&&pv.hi){o+=cgLine(cc.pts.to.cg,'ghost',0);tags+=cgTag(cc.pts.to.cg,'ghost',fmt(cc.pts.to.cg,1))}
  // ruler at the view edge, true inch scale
  const rx=-vX/2+4,step=K*10>=12?10:20,lab=K*20>=34?20:K*50>=34?50:100;
  let rl='';for(let y=Math.ceil((yc-vA/2)/step)*step;y<=yc+vA/2;y+=step){const big=y%lab===0;rl+=`<line x1="${rx}" x2="${rx+(big?9:5)/K}" y1="${y}" y2="${y}"/>`;if(big)rl+=T(rx+22/K,y,fmt(y),'',12)}
@@ -429,28 +455,25 @@ function renderPlane(){
  o+=`<g class="rl">${rl}</g>`;
  // fuel tanks
  {const fy=a.fuel.arm,fx=hwAt(sh,fy)+5,tl=28,th=22,pct=clamp(l.fuel/a.fuel.gal,0,1);
-  for(const sd of [1,-1]){const x=sd>0?fx:-fx-tl;o+=`<g class="st fuel" data-st="fuel"><rect class="sb" x="${x}" y="${fy-th/2}" width="${tl}" height="${th}" rx="5"/><rect class="sl" x="${sd>0?x:x+tl*(1-pct)}" y="${fy-th/2}" width="${tl*pct}" height="${th}" rx="5" opacity=".55"/>${TO(x+tl/2,fy,-(Math.min(tl,th)*K>=48?3:0)/K,sd>0?fmt(l.fuel,1):fmt(l.fuel*(+l.ppg||6)),'sv',15)}${Math.min(tl,th)*K>=48?TO(x+tl/2,fy,12/K,sd>0?'gal':'lb fuel','sn',11):''}</g>`}}
+  for(const sd of [1,-1]){const x=sd>0?fx:-fx-tl;o+=`<g class="st fuel" data-st="fuel"><rect class="sb" x="${x}" y="${fy-th/2}" width="${tl}" height="${th}" rx="5"/><rect class="sl" x="${sd>0?x:x+tl*(1-pct)}" y="${fy-th/2}" width="${tl*pct}" height="${th}" rx="5" opacity=".55"/>${TO(x+tl/2,fy,-(Math.min(tl,th)*K>=48?3:0)/K,sd>0?nfmt(l.fuel,1):fmt(l.fuel*(+l.ppg||6)),'sv',15)}${Math.min(tl,th)*K>=48?TO(x+tl/2,fy,12/K,sd>0?'gal':'lb fuel','sn',11):''}</g>`}}
  // stations
  const vals=pv?pv.over:l.st;
- for(const s of a.st){const g=stGeo(a,s),v=+vals[s.id]||0,ref=s.max||(s.k==='seat'?240:150),lh=g.d*clamp(v/ref,0,1);
+ const GG=geoms(a);a.st.forEach((s,si)=>{const g=GG[si],v=+vals[s.id]||0,ref=s.max||(s.k==='seat'?240:150),lh=g.d*clamp(v/ref,0,1);
   const cls=['st',v?'':'empty',c.bad.has(s.id)?'over':'',pv&&pv.hi===s.id?'hi':'',pv&&pv.src===s.id?'src':''].join(' ');
   const showN=g.w*K>=40&&g.d*K>=40;
-  o+=`<g class="${cls}" data-st="${s.id}"><rect class="sb" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.d}" rx="${s.k==='seat'?5:3}"/>${lh>0?`<rect class="sl" x="${g.x}" y="${g.y+g.d-lh}" width="${g.w}" height="${lh}" rx="${s.k==='seat'?5:3}"/>`:''}${TO(g.x+g.w/2,g.y+g.d/2,-(showN?6/K:0),v?fmt(v):'+','sv',v?16:18)}${showN?TO(g.x+g.w/2,g.y+g.d/2,10/K,esc(s.n),'sn',11):''}</g>`}
+  o+=`<g class="${cls}" data-st="${s.id}"><rect class="sb" x="${g.x}" y="${g.y}" width="${g.w}" height="${g.d}" rx="${s.k==='seat'?5:3}"/>${lh>0?`<rect class="sl" x="${g.x}" y="${g.y+g.d-lh}" width="${g.w}" height="${lh}" rx="${s.k==='seat'?5:3}"/>`:''}${TO(g.x+g.w/2,g.y+g.d/2,-(showN?6/K:0),v?fmt(v):'+','sv',v?16:18)}${showN?TO(g.x+g.w/2,g.y+g.d/2,10/K,esc(s.n),'sn',11):''}</g>`});
+ o+=tags;
  // CG pointers
- const ex=sh.w/2+8,tx=vX/2-30/K,cgLine=(cg,cls,txt)=>`<g class="cgl ${cls}"><line x1="${-ex}" x2="${ex}" y1="${cg}" y2="${cg}"/><path d="M${ex} ${cg} l${8/K} ${-6/K} v${12/K}z"/>${txt?`<line x1="${ex+8/K}" x2="${tx-22/K}" y1="${cg}" y2="${cg}" style="stroke-width:1;stroke-dasharray:2 3"/><rect class="tag" x="${HOR?tx-12/K:tx-25/K}" y="${HOR?cg-25/K:cg-12/K}" width="${(HOR?24:50)/K}" height="${(HOR?50:24)/K}" rx="${12/K}"/>${T(tx,cg,txt,'tagt',14)}`:''}</g>`;
- o+=cgLine(c.pts.ldg.cg,'ldg','');
- o+=cgLine(c.pts.to.cg,'',fmt(c.pts.to.cg,1));
- if(pv&&pv.hi)o+=cgLine(cc.pts.to.cg,'ghost',fmt(cc.pts.to.cg,1));
- svg.innerHTML=`<g${HOR?' transform="rotate(-90)"':''}>${o}</g>`;
+  svg.innerHTML=`<g${HOR?' transform="rotate(-90)"':''}>${o}</g>`;
 }
 
 /* ---------- odometer ---------- */
 function odo(el,str){
  if(el.dataset.s===str)return;
- const cs=[...str],same=el.children.length===cs.length&&cs.every((ch,i)=>/\d/.test(ch)===el.children[i].classList.contains('dg'));
+ const cs=[...str],isD=ch=>/\d/.test(ch),same=el.children.length===cs.length&&cs.every((ch,i)=>isD(ch)===el.children[i].classList.contains('dg'));
  el.dataset.s=str;
- if(!same){el.innerHTML=cs.map(ch=>/\d/.test(ch)?'<span class="dg"><span class="ds">'+'0123456789'.split('').map(d=>'<i>'+d+'</i>').join('')+'</span></span>':'<span class="dc">'+esc(ch)+'</span>').join('');void el.offsetWidth}
- cs.forEach((ch,i)=>{const n=el.children[i];if(/\d/.test(ch))n.firstChild.style.transform=`translateY(${-ch}em)`;else n.textContent=ch});
+ if(!same){el.innerHTML=cs.map(ch=>isD(ch)?'<span class="dg"><b>0</b><span class="ds">'+'0123456789'.split('').map(d=>'<i>'+d+'</i>').join('')+'</span></span>':'<span class="dc">'+esc(ch)+'</span>').join('');void el.offsetWidth}
+ cs.forEach((ch,i)=>{const n=el.children[i];if(isD(ch))n.lastChild.style.transform=`translateY(${-ch*1.2}em)`;else n.textContent=ch});
 }
 
 /* ---------- header and panel ---------- */
@@ -478,7 +501,7 @@ function renderPanel(){
  const NM=[['ramp','Ramp',a.maxRamp],['to','Takeoff',a.maxTO],['ldg','Landing',a.maxLdg],['zf','Zero fuel',a.maxLdg]];
  $('#ptsB').innerHTML=NM.map(([k,n,mx])=>{const p=c.pts[k],ok=p.w<=mx+1e-6&&(k==='ramp'||!a.env[0]||inside(a.env[0].p,p.cg,p.w));return`<tr><td>${n}</td><td>${fmt(p.w)} lb</td><td>${fmt(p.cg,2)}</td><td class="${ok?'okt':'badt'}">${ok?'Within':'Outside'}</td></tr>`}).join('');
  const f=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v};
- f('#fG',r2(l.fuel));f('#fT',r2(l.taxi));f('#fB',r2(l.burn));
+ $('#fG').dataset.max=a.fuel.gal;f('#fG',nfmt(l.fuel,1).replace(/,/g,''));f('#fT',(+l.taxi).toFixed(1));f('#fB',(+l.burn).toFixed(1));
  const sel=$('#fP');if(![...sel.options].some(o=>+o.value===+l.ppg))sel.insertAdjacentHTML('beforeend',`<option value="${+l.ppg}">${+l.ppg} lb/gal</option>`);sel.value=String(+l.ppg);
  const maxF=Math.max(0,Math.min(a.fuel.gal,(a.maxRamp-c.zw)/c.ppg));
  $('#cap').innerHTML=`Usable capacity <b>${fmt(a.fuel.gal,1)} gal</b>. With this payload you can carry <b>${fmt(Math.floor(maxF*10)/10,1)} gal</b> before max ramp weight.`;
@@ -531,7 +554,7 @@ const bub=$('#bub'),ghost=$('#ghost');let G=null;
 function stInfo(id){const a=AC();return id==='fuel'?{n:'Fuel',k:'fuel',arm:a.fuel.arm,max:a.fuel.gal}:a.st.find(s=>s.id===id)}
 function getV(id){const l=LD();return id==='fuel'?+l.fuel||0:+l.st[id]||0}
 function setV(id,v){const l=LD();if(id==='fuel')l.fuel=v;else l.st[id]=v}
-function showBub(x,y,id){const s=stInfo(id),v=getV(id),c=calc(AC(),LD());bub.style.left=x+'px';bub.style.top=(y-34)+'px';bub.classList.add('on');odo($('#bubO'),s.k==='fuel'?fmt(v,1):fmt(v));$('#bubU').textContent=s.k==='fuel'?'gal':'lb';$('#bubS').textContent=`${s.n} · CG ${fmt(c.pts.to.cg,2)}`}
+function showBub(x,y,id){const s=stInfo(id),v=getV(id),c=calc(AC(),LD());bub.style.left=x+'px';bub.style.top=(y-34)+'px';bub.classList.add('on');odo($('#bubO'),s.k==='fuel'?nfmt(v,1):fmt(v));$('#bubU').textContent=s.k==='fuel'?'gal':'lb';$('#bubS').textContent=`${s.n} · CG ${fmt(c.pts.to.cg,2)}`}
 svg.addEventListener('pointerdown',e=>{
  audio();const g=e.target.closest('[data-st]');
  if(!g){G={bg:1,x0:e.clientX,y0:e.clientY,t0:performance.now(),id:e.pointerId};svg.setPointerCapture(e.pointerId);return}
@@ -547,8 +570,8 @@ svg.addEventListener('pointermove',e=>{
  }
  if(G.mode==='adj'){
   const dd=e.clientX-G.lx;G.lx=e.clientX;const sp=Math.abs(dd),fuel=s.k==='fuel',cap=fuel?s.max:(s.max||400);
-  G.acc+=dd*(fuel?.05:.3)*(1+Math.min(sp,40)/7);
-  let v=clamp(G.v0+G.acc,0,cap);G.acc=v-G.v0;v=fuel?Math.round(v*2)/2:Math.round(v);
+  G.acc+=dd*(fuel?.08:.3)*(1+Math.min(sp,40)/7);
+  let v=clamp(G.v0+G.acc,0,cap);G.acc=v-G.v0;v=Math.round(v);
   if(v!==getV(G.id)){setV(G.id,v);tick(420+700*(v/cap));renderHead();renderPlane()}
   showBub(e.clientX,Math.min(G.y0,e.clientY)-20,G.id);
  }else if(G.mode==='move'){
@@ -590,43 +613,102 @@ function openMove(Sx,D){
  const R=$('#mvR'),up=()=>{R.value=amt;R.style.setProperty('--p',(sv?amt/sv*100:0)+'%');odo($('#mvO'),fmt(amt));const ov=clone(l.st);ov[Sx.id]=sv-amt;ov[D.id]=dv+amt;const c0=calc(a,l),c1=calc(a,l,ov);const over=D.max&&dv+amt>D.max;$('#mvS').innerHTML=`${cgDelta(c0.pts.to.cg,c1.pts.to.cg)} · <em>${fmt(c1.pts.to.cg,2)} in</em>${over?` · <span style="color:var(--bad)">over ${esc(D.n)} limit</span>`:''}`};
  R.oninput=()=>{const v=+R.value;if(v!==amt){amt=v;tick(500+600*amt/(sv||1));up()}};
  $$('.chip',$('#sheetB')).forEach(b=>b.onclick=()=>{amt=b.dataset.v?+b.dataset.v:Math.round(sv*+b.dataset.f);tick(700);up()});
- scrub($('#mvV'),()=>amt,v=>{amt=clamp(Math.round(v),0,sv);up()},sv,.3);
+ stepScrub($('#mvV'),{get:()=>amt,set:v=>{amt=v;up()},step:1,min:0,max:sv});
  $('#mvGo').onclick=()=>{if(!amt){closeSheet();return}const c0=calc(a,l).pts.to.cg;pushUndo();l.st[Sx.id]=sv-amt;l.st[D.id]=dv+amt;learn(D.id,dv+amt);closeSheet();commit();thunk();toast(`Moved ${fmt(amt)} lb to ${D.n} · ${cgDelta(c0,calc(a,l).pts.to.cg)}`,1)};
  up();
 }
-function scrub(el,get,set,cap,rate){
- let s=null;el.addEventListener('pointerdown',e=>{audio();s={x:e.clientX,v:get()};el.setPointerCapture(e.pointerId);document.body.classList.add('fast')});
- el.addEventListener('pointermove',e=>{if(!s)return;const dd=e.clientX-s.x;s.x=e.clientX;s.v=clamp(s.v+dd*rate*(1+Math.min(Math.abs(dd),40)/7),0,cap);const b=get();set(s.v);if(get()!==b)tick(420+700*get()/(cap||1))});
- const end=()=>{s=null;document.body.classList.remove('fast')};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+/* drag sideways on any number: ~7px per step, faster drags take bigger strides */
+function qz(v,st){const d=(String(st).split('.')[1]||'').length;return +(Math.round(v/st)*st).toFixed(d)}
+function stepScrub(el,o){
+ let s=null;
+ el.addEventListener('pointerdown',e=>{audio();s={x:e.clientX,acc:0,v0:o.get()};el.setPointerCapture(e.pointerId);document.body.classList.add('fast')});
+ el.addEventListener('pointermove',e=>{if(!s)return;const dd=e.clientX-s.x;s.x=e.clientX;s.acc+=dd/7*(1+Math.min(Math.abs(dd),40)/6);const v=clamp(qz(s.v0+Math.round(s.acc)*o.step,o.step),o.min??0,o.max??1e6);if(v!==o.get()){o.set(v);tick(420+700*clamp(v/(o.max||v||1),0,1))}});
+ const end=()=>{if(s&&o.end)o.end();s=null;document.body.classList.remove('fast')};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
 }
 
 /* ---------- sheets ---------- */
 const sheet=$('#sheet'),scrim=$('#scrim'),panel=$('#panel'),narrow=()=>innerWidth<860;
-function openSheet(html,cls=''){closeTray();$('#toast').classList.remove('on');$('#sheetB').innerHTML=html;sheet.className='sheet open '+cls;sheet.scrollTop=0;scrim.classList.add('on');$$('[data-close]',sheet).forEach(b=>b.onclick=closeSheet)}
-function closeSheet(){sheet.classList.remove('open');if(!panel.classList.contains('open'))scrim.classList.remove('on')}
-function openPanel(sec){closeTray();if(narrow()){panel.classList.add('open');scrim.classList.add('on');panel.scrollTop=0}drawEnv();if(sec)setTimeout(()=>$(sec).scrollIntoView({behavior:'smooth',block:'start'}),narrow()?320:0)}
-function closePanel(){panel.classList.remove('open');if(!sheet.classList.contains('open'))scrim.classList.remove('on')}
-scrim.onclick=()=>{closeSheet();closePanel()};$('#pClose').onclick=closePanel;$('#pill').onclick=()=>openPanel();
-
-/* ---------- keypad ---------- */
-function openKeypad(id){
- const a=AC(),l=LD(),s=stInfo(id),fuel=s.k==='fuel',cur=getV(id);let buf=null;
- const val=()=>buf==null?cur:(parseFloat(buf)||0);
- let chips;
- if(fuel)chips=[[0,'Empty'],[a.fuel.gal*.25,'¼'],[a.fuel.gal*.5,'½'],[a.fuel.gal*.75,'¾'],[a.fuel.gal,'Full '+fmt(a.fuel.gal,1)]].map(([v,t])=>`<button class="chip" data-v="${r2(v)}">${t}</button>`).join('');
- else{const rec=suggest(a,s);chips=rec.map((v,i)=>`<button class="chip rec" data-v="${v}">${i?'':'<small>Usual</small>'}${fmt(v)}</button>`).join('')+(s.k==='seat'?[0,120,150,170,190,210,230]:[0,10,20,30,50,s.max||100]).filter(v=>!rec.includes(v)).map(v=>`<button class="chip" data-v="${v}">${v?fmt(v):'Empty'}</button>`).join('')}
- openSheet(`<div class="sh"><div><h2>${esc(s.n)}</h2><p>Arm ${fmt(s.arm,1)} in${s.max?` · max ${fmt(s.max,fuel?1:0)} ${fuel?'gal':'lb'}`:''}${fuel?'':' · drag the number to adjust'}</p></div><button class="x" data-close>Cancel</button></div>
- <div class="kv" id="kpV"><b class="odo" id="kpO"></b><span>${fuel?'gal':'lb'}</span></div><div class="ksub" id="kpS"></div>
- ${!fuel&&suggest(a,s).length?'<div class="clab">From your history first</div>':''}<div class="chips">${chips}</div>
- <div class="keys">${[1,2,3,4,5,6,7,8,9,'.',0,'del'].map(k=>`<button data-k="${k}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'<svg width="26" height="20" viewBox="0 0 26 20"><path d="M8 2h15v16H8L2 10z M13 7l6 6M19 7l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>':k}</button>`).join('')}</div>
- <button class="primary" id="kpGo">Set ${esc(s.n.toLowerCase())}</button>`);
- const up=()=>{const v=val();odo($('#kpO'),buf!=null&&buf.endsWith('.')?fmt(Math.floor(v))+'.':fmt(v,fuel||(buf&&buf.includes('.'))?1:0));const ov=fuel?null:Object.assign(clone(l.st),{[id]:v});const c0=calc(a,l);const c1=fuel?calc(a,Object.assign(clone(l),{fuel:v})):calc(a,l,ov);$('#kpS').innerHTML=fuel?`<em>${fmt(v*c0.ppg)} lb</em> · CG ${fmt(c1.pts.to.cg,2)} in`:`CG ${fmt(c0.pts.to.cg,2)} → <em>${fmt(c1.pts.to.cg,2)} in</em>${s.max&&v>s.max?' · <span style="color:var(--bad)">over limit</span>':''}`};
- $$('[data-k]',sheet).forEach(b=>b.onclick=()=>{audio();const k=b.dataset.k;if(k==='del')buf=(buf==null?String(cur):buf).slice(0,-1);else if(k==='.'){buf=buf==null?'0.':buf.includes('.')?buf:buf+'.'}else buf=(buf==null||buf==='0'?'':buf)+k;if(buf.length>6)buf=buf.slice(0,6);tick(650+Number(k==='del'?0:k==='.'?5:k)*40);up()});
- $$('.chip',sheet).forEach(b=>b.onclick=()=>{buf=String(+b.dataset.v);tick(720);up()});
- scrub($('#kpV'),val,v=>{buf=String(fuel?Math.round(v*2)/2:Math.round(v));up()},fuel?a.fuel.gal:(s.max||400),fuel?.05:.3);
- $('#kpGo').onclick=()=>{const v=Math.max(0,val());if(v!==cur){pushUndo();setV(id,v);if(!fuel)learn(id,v)}closeSheet();commit();thunk()};
- up();
+const pad=$('#pad'),scrim2=$('#scrim2');
+function closePad(){pad.classList.remove('open');scrim2.classList.remove('on')}
+let openedAt=0;const fresh=()=>performance.now()-openedAt<450;
+scrim2.onclick=()=>{if(!fresh())closePad()};
+/* swipe down to dismiss: the sheet follows the finger 1:1 and its content stays put while it moves */
+function swipeDown(el,close,when){
+ let s=null;
+ el.addEventListener('touchstart',e=>{if(e.touches.length!==1||(when&&!when())||e.target.closest('input[type=range],textarea,.kv')){s=null;return}const t=e.touches[0];s={x0:t.clientX,y0:t.clientY,on:false,dy:0,h:[[t.clientY,e.timeStamp]]}},{passive:true});
+ el.addEventListener('touchmove',e=>{
+  if(!s)return;const t=e.touches[0],dy=t.clientY-s.y0,dx=t.clientX-s.x0;
+  if(!s.on){if(el.scrollTop<=0&&dy>3&&dy>Math.abs(dx)){s.on=true;s.base=dy;el.classList.add('drag')}else if(Math.abs(dy)>3||Math.abs(dx)>3){s=null;return}else return}
+  e.preventDefault();s.dy=Math.max(0,dy-s.base);el.style.transform=`translateY(${s.dy}px)`;s.h.push([t.clientY,e.timeStamp]);if(s.h.length>5)s.h.shift();
+ },{passive:false});
+ const end=()=>{if(!s||!s.on){s=null;return}const h=s.h,v=h.length>1?(h[h.length-1][0]-h[0][0])/Math.max(1,h[h.length-1][1]-h[0][1]):0;el.classList.remove('drag');el.style.transform='';if(s.dy>110||v>.5){close();thunk()}s=null};
+ el.addEventListener('touchend',end);el.addEventListener('touchcancel',end);
 }
+function openSheet(html,cls=''){openedAt=performance.now();closeTray();$('#toast').classList.remove('on');$('#sheetB').innerHTML=html;sheet.className='sheet open '+cls;sheet.scrollTop=0;scrim.classList.add('on');$$('[data-close]',sheet).forEach(b=>b.onclick=closeSheet)}
+function closeSheet(){sheet.classList.remove('open');if(!panel.classList.contains('open'))scrim.classList.remove('on')}
+function openPanel(sec){openedAt=performance.now();closeTray();if(narrow()){panel.classList.add('open');scrim.classList.add('on');panel.scrollTop=0}drawEnv();if(sec)setTimeout(()=>$(sec).scrollIntoView({behavior:'smooth',block:'start'}),narrow()?320:0)}
+function closePanel(){panel.classList.remove('open');if(!sheet.classList.contains('open'))scrim.classList.remove('on')}
+scrim.onclick=()=>{if(fresh())return;closeSheet();closePanel()};
+swipeDown(sheet,closeSheet);swipeDown(pad,closePad);swipeDown(panel,closePanel,narrow);$('#pClose').onclick=closePanel;$('#pill').onclick=()=>openPanel();
+
+/* ---------- number pad: one keypad for every number in the app ---------- */
+const NT={
+ lb:{step:1,dec:1,unit:'lb'},
+ gal:{step:1,dec:1,unit:'gal'},
+ taxi:{step:.1,dec:1,unit:'gal',fix:1,pre:[.5,1,1.4,2]},
+ burn:{step:.5,dec:1,unit:'gal',fix:1,pre:[5,8,10,12,15,20]},
+ arm:{step:.01,dec:2,unit:'in'},
+ max:{step:5,dec:0,unit:'lb'},
+ in:{step:1,dec:0,unit:'in',min:-200},
+ ppg:{step:.1,dec:2,unit:'lb/gal',pre:[6,6.7]}};
+const showN=(v,t)=>t.fix!=null?fmt(v,t.fix):nfmt(v,t.dec);
+const fuelPre=cap=>[[0,'Empty'],[cap/4,'¼ · '+nfmt(cap/4,1)],[cap/2,'½ · '+nfmt(cap/2,1)],[cap*3/4,'¾ · '+nfmt(cap*3/4,1)],[cap,'Full · '+nfmt(cap,1)]];
+function openPad(o){
+ const t=o.t,cur=+o.val||0;let buf=null;
+ const val=()=>buf==null?cur:(parseFloat(buf)||0);
+ const pre=(o.pre||[]).map(([v,lab,rec])=>`<button class="chip${rec?' rec':''}" data-v="${r2(v)}">${rec?'<small>Usual</small>':''}${esc(lab)}</button>`).join('');
+ closeTray();$('#toast').classList.remove('on');
+ $('#padB').innerHTML=`<div class="sh"><div><h2>${esc(o.title)}</h2><p>${o.sub?esc(o.sub)+' · ':''}drag the number sideways to adjust</p></div><button class="x" id="pX">Cancel</button></div>
+ <div class="kv" id="kpV"><b class="odo" id="kpO"></b><span>${esc(t.unit)}</span></div><div class="ksub" id="kpS"></div>
+ ${o.recLab?`<div class="clab">${esc(o.recLab)}</div>`:''}${pre?`<div class="chips">${pre}</div>`:''}
+ <div class="keys">${[1,2,3,4,5,6,7,8,9,t.dec?'.':(t.min<0?'±':''),0,'del'].map(k=>k===''?'<span></span>':`<button data-k="${k}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'<svg width="26" height="20" viewBox="0 0 26 20"><path d="M8 2h15v16H8L2 10z M13 7l6 6M19 7l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>':k}</button>`).join('')}</div>
+ <button class="primary" id="kpGo">${esc(o.go||'Set')}</button>`;
+ const up=()=>{const v=val();let str;if(buf!=null){const [ip,fp]=buf.replace('-','').split('.');str=(buf.startsWith('-')?'-':'')+fmt(+ip||0)+(fp!=null?'.'+fp:'')}else str=showN(v,t);odo($('#kpO'),str);$('#kpS').innerHTML=o.preview?o.preview(v):(o.max!=null&&v>o.max?`<span style="color:var(--bad)">Above ${showN(o.max,t)} ${esc(t.unit)}</span>`:'')};
+ $$('[data-k]',pad).forEach(b=>b.onclick=()=>{audio();const k=b.dataset.k;let x=buf==null?'':buf;
+  if(k==='del')x=(buf==null?String(cur):buf).slice(0,-1);
+  else if(k==='.'){if(!x.includes('.'))x=(x===''||x==='-'?x+'0':x)+'.'}
+  else if(k==='±')x=x.startsWith('-')?x.slice(1):'-'+(x||(buf==null?String(cur):''));
+  else{const f=x.split('.')[1];if(f!=null&&f.length>=t.dec)return;x=(x==='0'?'':x==='-0'?'-':x)+k}
+  if(x.replace(/[-.]/g,'').length>6)return;buf=x;tick(650+(+k||0)*40);up()});
+ $$('.chip',pad).forEach(b=>b.onclick=()=>{buf=String(+b.dataset.v);tick(720);up()});
+ stepScrub($('#kpV'),{get:val,set:v=>{buf=String(v);up()},step:t.step,min:t.min??0,max:o.cap??o.max??99999});
+ $('#kpGo').onclick=()=>{const v=Math.max(t.min??0,val());closePad();o.set(v);thunk()};
+ $('#pX').onclick=closePad;
+ openedAt=performance.now();pad.scrollTop=0;pad.classList.add('open');scrim2.classList.add('on');up();
+}
+function openKeypad(id){
+ const a=AC(),l=LD(),s=stInfo(id),fuel=s.k==='fuel',cur=getV(id);
+ let pre,recLab='';
+ if(fuel)pre=fuelPre(a.fuel.gal);
+ else{const rec=suggest(a,s);if(rec.length)recLab='From your history first';pre=rec.map((v,i)=>[v,fmt(v),!i]).concat((s.k==='seat'?[0,120,150,170,190,210,230]:[0,10,20,30,50,...(s.max?[s.max/2,s.max]:[100])]).filter(v=>!rec.includes(v)).map(v=>[v,v?fmt(v):'Empty']))}
+ openPad({title:s.n,sub:`Arm ${nfmt(s.arm,2)} in${s.max?` · max ${nfmt(s.max,1)} ${fuel?'gal':'lb'}`:''}`,t:fuel?NT.gal:NT.lb,val:cur,pre,recLab,max:s.max,cap:fuel?a.fuel.gal:(s.max||400),go:'Set '+s.n.toLowerCase(),
+  preview:v=>{const c0=calc(a,l),c1=fuel?calc(a,Object.assign(clone(l),{fuel:v})):calc(a,l,Object.assign(clone(l.st),{[id]:v}));return fuel?`<em>${fmt(v*c0.ppg)} lb</em> · CG ${fmt(c1.pts.to.cg,2)} in${v>a.fuel.gal?' · <span style="color:var(--bad)">over capacity</span>':''}`:`CG ${fmt(c0.pts.to.cg,2)} → <em>${fmt(c1.pts.to.cg,2)} in</em>${s.max&&v>s.max?' · <span style="color:var(--bad)">over limit</span>':''}`},
+  set:v=>{if(v!==cur){pushUndo();setV(id,v);if(!fuel)learn(id,v)}commit()}});
+}
+
+/* ---------- number fields: tap for the pad, slide sideways to scrub ---------- */
+function prepNums(root=document){$$('input[data-n]',root).forEach(i=>{i.readOnly=true;i.inputMode='none';i.type='text';i.autocomplete='off'})}
+function fieldTitle(el){if(el.dataset.l)return el.dataset.l;if(el.getAttribute('aria-label'))return el.getAttribute('aria-label');const lb=el.closest('label');return lb?[...lb.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():'Value'}
+function fieldMeta(el){const t=NT[el.dataset.n]||NT.lb,max=el.dataset.max!=null?+el.dataset.max:null;let pre=(t.pre||[]).map(v=>[v,nfmt(v,t.dec)]);if(el.id==='fG')pre=fuelPre(max);if(el.dataset.tpl!=null&&el.dataset.tpl!==''&&+el.dataset.tpl!==parseFloat(el.value))pre=[[+el.dataset.tpl,'Template · '+nfmt(+el.dataset.tpl,t.dec)],...pre];return{t,max,pre}}
+function setField(el,v){const{t}=fieldMeta(el);el.value=t.fix!=null?v.toFixed(t.fix):String(+v.toFixed(t.dec));el.dispatchEvent(new Event('input',{bubbles:true}))}
+let NF=null;
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('input[data-n]');if(!el)return;e.preventDefault();audio();NF={el,x0:e.clientX,y0:e.clientY,acc:0,v0:parseFloat(el.value)||0,mode:null,pid:e.pointerId}});
+document.addEventListener('pointermove',e=>{if(!NF||e.pointerId!==NF.pid)return;const dx=e.clientX-NF.x0,dy=e.clientY-NF.y0;
+ if(!NF.mode){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){NF.mode='scrub';NF.lx=e.clientX;try{NF.el.setPointerCapture(e.pointerId)}catch(_){}NF.el.classList.add('scr');document.body.classList.add('fast')}else if(Math.abs(dy)>8){NF=null}return}
+ const dd=e.clientX-NF.lx;NF.lx=e.clientX;NF.acc+=dd/7*(1+Math.min(Math.abs(dd),40)/6);const{t,max}=fieldMeta(NF.el);const v=clamp(qz(NF.v0+Math.round(NF.acc)*t.step,t.step),t.min??0,max??1e6);if(v!==parseFloat(NF.el.value)){setField(NF.el,v);tick(420+700*clamp(v/(max||Math.max(1,v)),0,1))}});
+document.addEventListener('pointerup',e=>{if(!NF||e.pointerId!==NF.pid)return;const f=NF;NF=null;f.el.classList.remove('scr');document.body.classList.remove('fast');
+ if(!f.mode){const{t,max,pre}=fieldMeta(f.el);openPad({title:fieldTitle(f.el),t,val:parseFloat(f.el.value)||0,max,cap:max,pre,set:v=>setField(f.el,v),preview:/^f[GTB]$/.test(f.el.id)?v=>`<em>${fmt(v*(+LD().ppg||6))} lb</em>${max!=null&&v>max?` · <span style="color:var(--bad)">over ${nfmt(max,1)} gal usable</span>`:''}`:null})}else thunk()});
+document.addEventListener('pointercancel',e=>{if(NF){NF.el.classList.remove('scr');document.body.classList.remove('fast');NF=null}});
 
 /* ---------- fuel inputs ---------- */
 for(const [sel,k] of [['#fG','fuel'],['#fT','taxi'],['#fB','burn']])$(sel).addEventListener('input',e=>{const l=LD();l[k]=Math.max(0,parseFloat(e.target.value)||0);save();renderHead();renderPlane();renderPanel()});
@@ -685,8 +767,9 @@ function openPicker(){
 function openDup(src){
  openSheet(`<div class="sh"><div><h2>New tail number</h2><p>Copy of ${esc(src.tail?src.tail+' · ':'')}${esc(src.name)} with its stations, envelope and outline</p></div><button class="x" data-close>Cancel</button></div>
  <div class="eg"><label style="grid-column:1/3">Tail number<input id="dT" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="N12345"></label>
- <label>Empty weight (lb)<input id="dW" type="number" step="any" inputmode="decimal" value="${src.empty.w}"></label><label>Empty arm (in)<input id="dA" type="number" step="any" inputmode="decimal" value="${src.empty.arm}"></label></div>
+ <label>Empty weight (lb)<input id="dW" data-n="lb" value="${src.empty.w}"></label><label>Empty arm (in)<input id="dA" data-n="arm" value="${src.empty.arm}"></label></div>
  <button class="primary" id="dGo" style="margin-top:14px">Add aircraft</button>`);
+ prepNums($('#sheetB'));
  $('#dT').oninput=e=>{const p=e.target.selectionStart;e.target.value=e.target.value.toUpperCase();e.target.setSelectionRange(p,p)};
  $('#dGo').onclick=()=>{const t=$('#dT').value.trim().toUpperCase();if(!t){toast('Enter a tail number');return}const o=clone(src);o.id='u'+Date.now();o.tail=t;o.empty={w:parseFloat($('#dW').value)||src.empty.w,arm:parseFloat($('#dA').value)||src.empty.arm};S.acs.push(o);if(S.loads[src.id])S.loads[o.id]=clone(S.loads[src.id]);S.cur=o.id;save();closeSheet();render();thunk();toast('Added '+t)};
  setTimeout(()=>$('#dT').focus(),350);
@@ -716,26 +799,27 @@ function applyLook(){const r=document.documentElement;if(S.set.look==='auto')r.r
 const SH=[['nose','Nose tip arm'],['fw','Firewall arm'],['w','Cabin width'],['cab','Cabin end arm'],['tail','Tail arm'],['wLE','Wing LE arm'],['ch','Root chord'],['tip','Tip chord'],['span','Wingspan'],['hLE','Stab LE arm'],['hCh','Stab chord'],['hSpan','Stab span'],['nx','Engine offset'],['nf','Nacelle front'],['nt','Nacelle end'],['nw','Nacelle width']];
 function openEditor(src){
  const a=clone(src),isT=TPL.some(t=>t.id===a.id);
- const f=(p,l,v,st='any')=>`<label>${l}<input type="number" step="${st}" inputmode="decimal" data-f="${p}" value="${v}"></label>`;
- const strow=s=>`<div class="str" data-id="${esc(s.id||'')}"><input data-k="n" value="${esc(s.n)}" aria-label="Name"><select data-k="k" aria-label="Type"><option value="seat"${s.k==='seat'?' selected':''}>Seat</option><option value="bag"${s.k==='bag'?' selected':''}>Baggage</option></select><select data-k="side" aria-label="Side"><option value="L"${s.side==='L'?' selected':''}>Left</option><option value="C"${s.side==='C'||!s.side?' selected':''}>Center</option><option value="R"${s.side==='R'?' selected':''}>Right</option></select><input data-k="arm" type="number" step="any" inputmode="decimal" value="${s.arm}" aria-label="Arm"><input data-k="max" type="number" step="any" inputmode="decimal" value="${s.max||''}" placeholder="—" aria-label="Max"><button class="del" data-del aria-label="Remove">×</button></div>`;
+ const tp=TPL.find(t=>t.id===a.id)||TPL.find(t=>t.name===a.name);const tv=pp=>{if(!tp)return '';let x=tp;for(const k of pp.split('.'))x=x==null?x:x[k];return x==null?'':x};
+ const f=(p,l,v,n)=>`<label>${l}<input data-f="${p}" data-n="${n}" data-tpl="${tv(p)}" value="${v}"></label>`;
+ const strow=s=>`<div class="str" data-id="${esc(s.id||'')}"><input data-k="n" value="${esc(s.n)}" aria-label="Name"><select data-k="k" aria-label="Type"><option value="seat"${s.k==='seat'?' selected':''}>Seat</option><option value="bag"${s.k==='bag'?' selected':''}>Baggage</option></select><select data-k="side" aria-label="Side"><option value="L"${s.side==='L'?' selected':''}>Left</option><option value="C"${s.side==='C'||!s.side?' selected':''}>Center</option><option value="R"${s.side==='R'?' selected':''}>Right</option></select><input data-k="arm" data-n="arm" value="${s.arm}" aria-label="${esc(s.n)} arm"><input data-k="max" data-n="max" value="${s.max||''}" placeholder="—" aria-label="${esc(s.n)} max"><button class="del" data-del aria-label="Remove">×</button></div>`;
  const envBlock=(e,i)=>`<div class="envb"><div class="eg" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Category name<input data-en value="${esc(e.n)}"></label>${i?'<button class="del" data-edel style="width:auto;padding:0 12px;height:40px">Remove</button>':''}</div><label style="margin-top:6px">CG, weight pairs going around the envelope<textarea data-ep spellcheck="false">${e.p.map(q=>q.join(', ')).join('\n')}</textarea></label></div>`;
  const combTxt=(a.comb||[]).map(c=>c.ids.map(id=>(a.st.find(s=>s.id===id)||{}).n).join(' + ')+' <= '+c.max).join('\n');
  openSheet(`<div class="ed"><div class="sh"><div><h2>Edit aircraft</h2><p>${esc(a.sub||'Arms in inches aft of datum')}</p></div><button class="x" data-close>Cancel</button></div>
  <div class="prev" id="edPrev"></div>
- <h3>Basics</h3><div class="eg"><label>Tail number<input data-f="tail" autocapitalize="characters" spellcheck="false" placeholder="N12345" value="${esc(a.tail||'')}"></label><label>Model<input data-f="name" value="${esc(a.name)}"></label>${f('empty.w','Empty weight (lb)',a.empty.w)}${f('empty.arm','Empty arm (in)',a.empty.arm)}${f('maxRamp','Max ramp (lb)',a.maxRamp)}${f('maxTO','Max takeoff (lb)',a.maxTO)}${f('maxLdg','Max landing (lb)',a.maxLdg)}</div>
- <h3>Fuel</h3><div class="eg eg3">${f('fuel.gal','Usable gal',a.fuel.gal)}${f('fuel.arm','Arm',a.fuel.arm)}${f('fuel.ppg','lb/gal',a.fuel.ppg)}</div>
+ <h3>Basics</h3><div class="eg"><label>Tail number<input data-f="tail" autocapitalize="characters" spellcheck="false" placeholder="N12345" value="${esc(a.tail||'')}"></label><label>Model<input data-f="name" value="${esc(a.name)}"></label>${f('empty.w','Empty weight (lb)',a.empty.w,'lb')}${f('empty.arm','Empty arm (in)',a.empty.arm,'arm')}${f('maxRamp','Max ramp (lb)',a.maxRamp,'lb')}${f('maxTO','Max takeoff (lb)',a.maxTO,'lb')}${f('maxLdg','Max landing (lb)',a.maxLdg,'lb')}</div>
+ <h3>Fuel</h3><div class="eg eg3">${f('fuel.gal','Usable gal',a.fuel.gal,'gal')}${f('fuel.arm','Fuel arm',a.fuel.arm,'arm')}${f('fuel.ppg','lb/gal',a.fuel.ppg,'ppg')}</div>
  <h3>Stations</h3><div class="str"><span class="hd">Name</span><span class="hd">Type</span><span class="hd">Side</span><span class="hd">Arm</span><span class="hd">Max lb</span><span></span></div><div id="edSt">${a.st.map(strow).join('')}</div><button class="second" id="edAdd">Add station</button>
  <h3>Combined limits</h3><label>One per line, using station names<textarea id="edComb" spellcheck="false" placeholder="Baggage A + Baggage B <= 120">${esc(combTxt)}</textarea></label>
  <h3>CG envelopes</h3><div id="edEnv">${a.env.map(envBlock).join('')}</div><button class="second" id="edEnvAdd">Add category</button>
- <h3>Airframe outline</h3><div class="eg eg3">${SH.map(([k,l])=>f('shape.'+k,l,a.shape[k]||0)).join('')}</div>
+ <h3>Airframe outline</h3><div class="eg eg3">${SH.map(([k,l])=>f('shape.'+k,l,a.shape[k]||0,'in')).join('')}</div>
  <label class="chk"><input type="checkbox" data-c="shape.high"${a.shape.high?' checked':''}>High wing</label><label class="chk"><input type="checkbox" data-c="shape.ttail"${a.shape.ttail?' checked':''}>T-tail</label>
  <button class="primary" id="edSave" style="margin-top:16px">Save aircraft</button>
  <div class="row2"><button class="second" id="edDup">Duplicate</button><button class="second" id="edCopy">Copy as JSON</button></div>
  <button class="second" id="edDel" style="color:var(--bad)">${isT?'Restore template values':'Delete aircraft'}</button></div>`,'tall');
- const B=$('#sheetB');
+ const B=$('#sheetB');prepNums(B);
  const read=()=>{
   const o=clone(src);
-  $$('[data-f]',B).forEach(i=>{const p=i.dataset.f.split('.'),v=i.type==='number'?parseFloat(i.value):i.value;let t=o;for(let j=0;j<p.length-1;j++)t=t[p[j]];t[p[p.length-1]]=i.type==='number'?(isFinite(v)?v:0):v});
+  $$('[data-f]',B).forEach(i=>{const p=i.dataset.f.split('.'),v=i.dataset.n?parseFloat(i.value):i.value;let t=o;for(let j=0;j<p.length-1;j++)t=t[p[j]];t[p[p.length-1]]=i.dataset.n?(isFinite(v)?v:0):v});
   $$('[data-c]',B).forEach(i=>{o.shape[i.dataset.c.split('.')[1]]=i.checked?1:0});
   o.st=$$('#edSt .str',B).map((r,i)=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value,old=src.st.find(s=>s.id===r.dataset.id);const s={id:r.dataset.id||('s'+Date.now().toString(36)+i),n:g('n')||'Station',k:g('k'),side:g('side'),arm:parseFloat(g('arm'))||0};const mx=parseFloat(g('max'));if(mx>0)s.max=mx;if(old&&old.d)s.d=old.d;return s});
   o.comb=$('#edComb').value.split('\n').map(line=>{const m=line.match(/^(.*?)<=?\s*([\d.]+)\s*$/);if(!m)return null;const ids=m[1].split('+').map(n=>n.trim().toLowerCase()).map(n=>(o.st.find(s=>s.n.toLowerCase()===n)||{}).id).filter(Boolean);return ids.length>1?{n:m[1].trim(),ids,max:+m[2]}:null}).filter(Boolean);
@@ -745,7 +829,7 @@ function openEditor(src){
  const prev=()=>{try{const o=read();$('#edPrev').innerHTML=sil(o.shape,'')}catch(e){}};
  B.oninput=prev;prev();
  B.onclick=e=>{if(e.target.closest('[data-del]'))e.target.closest('.str').remove();if(e.target.closest('[data-edel]'))e.target.closest('.envb').remove()};
- $('#edAdd').onclick=()=>$('#edSt').insertAdjacentHTML('beforeend',strow({n:'New',k:'bag',side:'C',arm:Math.round((a.st.at(-1)||{arm:100}).arm+20)}));
+ $('#edAdd').onclick=()=>{$('#edSt').insertAdjacentHTML('beforeend',strow({n:'New',k:'bag',side:'C',arm:Math.round((a.st.at(-1)||{arm:100}).arm+20)}));prepNums($('#edSt'))};
  $('#edEnvAdd').onclick=()=>$('#edEnv').insertAdjacentHTML('beforeend',envBlock({n:'Utility',p:(a.env[0]||{p:[]}).p},1));
  $('#edSave').onclick=()=>{const o=read();o.tail=(o.tail||'').trim().toUpperCase();if(!(o.empty.w>0)||!o.st.length||!o.env.length||!(o.fuel.gal>=0)||!(o.shape.tail>o.shape.nose)){toast('Check empty weight, stations, envelope and outline');return}const i=S.acs.findIndex(x=>x.id===o.id);S.acs[i]=o;closeSheet();commit();toast('Saved '+(o.tail||o.name))};
  $('#edDup').onclick=()=>openDup(read());
@@ -756,7 +840,7 @@ function openEditor(src){
 /* ---------- boot ---------- */
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closePanel();closeTray()}if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();doUndo()}});
 addEventListener('pointerdown',e=>{if(tray.classList.contains('on')&&!e.target.closest('#tray,#fab'))closeTray()},true);
-applyLook();render();
+prepNums();applyLook();render();
 }
 </script>
 </body>
