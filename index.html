@@ -238,6 +238,34 @@ select.sel{border:1px solid var(--line);border-radius:12px;background:var(--bg);
 .look i{display:block;height:44px;border-radius:9px;position:relative;overflow:hidden}
 .look i::after{content:"";position:absolute;left:30%;right:30%;top:8px;bottom:8px;border-radius:8px 8px 4px 4px;border:1.5px solid var(--c)}
 .ed h3{font-size:15px;margin:20px 0 8px}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--tab)}
+.steps i.on{background:var(--acc)}
+.opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border-radius:16px;background:var(--bg);margin-bottom:8px;box-shadow:inset 0 0 0 2px transparent}
+.opt.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.opt svg{width:44px;height:44px;color:var(--acc)}
+.opt b{display:block;font-size:16px}
+.opt small{display:block;font-size:13px;color:var(--mut);line-height:1.4}
+.ol{margin:4px 0 12px;padding-left:22px;font-size:15px;line-height:1.5}
+.ol li{margin:4px 0}
+.ais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.ais a{display:grid;place-items:center;height:48px;border-radius:14px;background:var(--tab);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.copied{background:var(--ok)!important;color:#fff!important}
+details.pr{margin:8px 0;font-size:13px;color:var(--mut)}
+details.pr pre{white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px}
+.aicard{border-radius:16px;background:var(--bg);padding:10px 12px 12px;margin-bottom:10px}
+.aicard.off{opacity:.5}
+.aitop{display:grid;grid-template-columns:72px minmax(0,1fr) 30px;gap:10px;align-items:center}
+.aitop svg{width:72px;height:40px}
+.aitop b{display:block;font-size:16px}
+.aitop small{display:block;font-size:13px;color:var(--mut)}
+.aitop input{width:24px;height:24px;accent-color:var(--acc)}
+.aicard .eg{margin-top:8px}
+.iss{font-size:13px;color:var(--bad);margin-top:6px;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.4}
+.aitip{font-size:13px;color:var(--mut);margin:8px 0 0;line-height:1.45}
+.ebtn{display:flex;align-items:center;justify-content:center;gap:8px}
+.ebtn svg{width:18px;height:18px}
 .eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .eg3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .eg label input,.eg label select{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 10px;font-size:16px;color:var(--ink);width:100%}
@@ -523,7 +551,7 @@ function renderPlane(){
  o+=`<g class="rl">${rl}</g>`;
  // fuel tanks: one per wing, each with its own quantity
  {const fy=a.fuel.arm,fx=hwAt(sh,fy)+5,tl=28,th=22,cap=a.fuel.gal/2,big=Math.min(tl,th)*K>=48;
-  for(const [sd,k] of [[1,'R'],[-1,'L']]){const v=+l.tk[k]||0,pct=clamp(v/cap,0,1),x=sd>0?fx:-fx-tl,ov=v>cap+1e-6;o+=`<g class="st fuel${ov?' over':''}" data-st="t${k}"><rect class="sb" x="${x}" y="${fy-th/2}" width="${tl}" height="${th}" rx="5"/><rect class="sl" x="${sd>0?x:x+tl*(1-pct)}" y="${fy-th/2}" width="${tl*pct}" height="${th}" rx="5" opacity=".55"/>${TO(x+tl/2,fy,-(big?3:0)/K,nfmt(v,1),'sv',15)}${big||S.set.lim?TO(x+tl/2,fy,12/K,S.set.lim&&!pv?(()=>{const m=headroom(a,l,'t'+k);return m==null?'full':'≤ '+nfmt(m,1)})():'gal',S.set.lim&&!pv?'lmx':'sn',11):''}</g>`}}
+  for(const [sd,k] of [[1,'R'],[-1,'L']]){const v=+l.tk[k]||0,pct=clamp(v/cap,0,1),x=sd>0?fx:-fx-tl,ov=v>cap+1e-6;o+=`<g class="st fuel${ov?' over':''}" data-st="t${k}"><rect class="sb" x="${x}" y="${fy-th/2}" width="${tl}" height="${th}" rx="5"/><rect class="sl" x="${x}" y="${fy-th/2}" width="${tl*pct}" height="${th}" rx="5" opacity=".55"/>${TO(x+tl/2,fy,-(big?3:0)/K,nfmt(v,1),'sv',15)}${big||S.set.lim?TO(x+tl/2,fy,12/K,S.set.lim&&!pv?(()=>{const m=headroom(a,l,'t'+k);return m==null?'full':'≤ '+nfmt(m,1)})():'gal',S.set.lim&&!pv?'lmx':'sn',11):''}</g>`}}
  // stations
  const vals=pv?pv.over:l.st;
  const GG=geoms(a),LIM=S.set.lim&&!pv;a.st.forEach((s,si)=>{const g=GG[si],v=+vals[s.id]||0,ref=s.max||(s.k==='seat'?240:150),lh=g.d*clamp(v/ref,0,1),mx=LIM?headroom(a,l,s.id):undefined;
@@ -868,9 +896,14 @@ function openPicker(){
  const pinSvg=on=>`<svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 2h6l-1 5 3 3v1H5v-1l3-3zM10 11v7" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
  openSheet(`<div class="sh"><div><h2>Aircraft</h2><p>Pinned first. Copy a profile to add another tail number.</p></div><button class="x" data-close>Done</button></div>
  <div class="acl">${ordered().map(a=>`<div class="acr${a.id===S.cur?' on':''}" role="button" tabindex="0" data-pick="${esc(a.id)}">${sil(a.shape,'sil')}<div><b>${esc(a.tail||a.name)}</b><small>${a.tail?esc(a.name)+' · ':''}${fmt(a.empty.w)} lb empty · ${a.st.filter(s=>s.k==='seat').length} seats</small></div><button class="pinb" data-dup="${esc(a.id)}" aria-label="Duplicate as new tail number"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="6" y="6" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13 3H5a2 2 0 0 0-2 2v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="pinb${S.pins.includes(a.id)?' on':''}" data-pin="${esc(a.id)}" aria-label="Pin ${esc(a.name)}">${pinSvg(S.pins.includes(a.id))}</button></div>`).join('')}</div>
- <div class="row2" style="margin-top:12px"><button class="second" id="pkNew">New aircraft</button><button class="second" id="pkImp">Paste aircraft</button></div>`);
+ <button class="primary acc ebtn" id="pkAI" style="margin-top:12px">${SPARK.replace('<svg','<svg width="18" height="18"')}Set up aircraft with AI</button>
+ <div class="row2"><button class="second" id="pkNew">From a template</button><button class="second" id="pkImp">Paste aircraft JSON</button></div>`);
+ $('#pkAI').onclick=e=>{e.stopPropagation();openAI(null)};
  $('#sheetB').onclick=e=>{const dp=e.target.closest('[data-dup]');if(dp){openDup(S.acs.find(a=>a.id===dp.dataset.dup));return}const p=e.target.closest('[data-pin]');if(p){const id=p.dataset.pin;S.pins=S.pins.includes(id)?S.pins.filter(x=>x!==id):[...S.pins,id];save();openPicker();tick(800);return}const r=e.target.closest('[data-pick]');if(r){S.cur=r.dataset.pick;save();closeSheet();render();thunk()}};
- $('#pkNew').onclick=e=>{e.stopPropagation();const n=clone(S.acs.find(a=>a.id==='c172s')||TPL[1]);n.id='u'+Date.now();n.name='My aircraft';delete n.def;S.acs.push(n);S.cur=n.id;save();render();openEditor(n)};
+ $('#pkNew').onclick=e=>{e.stopPropagation();openSheet(`<div class="sh"><div><h2>New aircraft</h2><p>Pick a model to copy, or let AI read your POH</p></div><button class="x" data-close>Cancel</button></div>
+  <button class="opt" id="tpAI"><span style="color:var(--acc)">${SPARK}</span><div><b>Set up with AI</b><small>Upload POH pages or screenshots to ChatGPT, Gemini or Claude</small></div></button>
+  <div class="acl">${TPL.map(t=>`<button class="acr" data-tp="${t.id}" style="grid-template-columns:92px minmax(0,1fr)">${sil(t.shape,'sil')}<div><b>${esc(t.name)}</b><small>${fmt(t.maxTO)} lb max · ${t.st.filter(x=>x.k==='seat').length} seats</small></div></button>`).join('')}</div>`);
+  $('#tpAI').onclick=()=>openAI(null,'poh');$$('[data-tp]',sheet).forEach(b=>b.onclick=()=>openDup(TPL.find(t=>t.id===b.dataset.tp)))};
  $('#pkImp').onclick=e=>{e.stopPropagation();openSheet(`<div class="sh"><div><h2>Paste aircraft</h2><p>Paste JSON copied from Edit aircraft</p></div><button class="x" data-close>Cancel</button></div><textarea id="impT" spellcheck="false"></textarea><button class="primary" id="impGo" style="margin-top:10px">Add aircraft</button>`);
   $('#impGo').onclick=()=>{try{const o=JSON.parse($('#impT').value);if(!o.empty||!Array.isArray(o.st)||!Array.isArray(o.env)||!o.shape||!o.fuel)throw 0;o.id='u'+Date.now();o.name=String(o.name||'Imported');S.acs.push(o);S.cur=o.id;save();closeSheet();render();o.tail='';toast('Added '+o.name)}catch(err){toast('That isn’t a Loadout aircraft')}}};
 }
@@ -886,6 +919,108 @@ function openDup(src){
  setTimeout(()=>$('#dT').focus(),350);
 }
 
+/* ---------- AI setup: write a prompt, take it to any AI with POH pages or a fleet list, paste the JSON back ---------- */
+const AIURL=[['ChatGPT','https://chatgpt.com/'],['Gemini','https://gemini.google.com/app'],['Claude','https://claude.ai/new']];
+const SPARK='<svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20 10l-5.8 1.9L12 18l-2.2-6.1L4 10l5.8-1.7z" fill="currentColor"/><path d="M19 15l.9 2.4 2.1.6-2.1.7L19 21l-.9-2.3-2.1-.7 2.1-.6z" fill="currentColor"/></svg>';
+function aiPrompt(mode,target,extra){
+ const base=TPL.map(t=>`${t.id} = ${t.name}`).join(', ');
+ return `You are helping me set up aircraft in a weight and balance app. Read everything I attached (POH / AFM weight and balance section, loading arm diagrams, CG envelope charts, limitations, W&B records, or a flight school fleet list) and return the data as JSON.
+${mode==='fleet'?`The attachment is a fleet list. Return one entry for EVERY aircraft in it. Use each aircraft's own tail number, empty weight and empty CG/arm (or moment ÷ weight) from the list. For everything the list does not give (station arms, max weights, fuel, envelope), use the published POH for that exact model and year range.`:`Set up ${target?`my ${target.tail||''} ${target.name}`.trim():'this one aircraft'}. Take the limits, loading stations and CG envelope from the pages I attached. If a value is not in the attachments, use the published POH for that exact model and say so in "notes".`}
+Rules:
+- Units: pounds and inches aft of the datum. Gallons are usable fuel.
+- "base": if the model is one of these, give its id, otherwise null: ${base}.
+- "envelopes": each category (Normal, Utility...) as [CG inches, weight lb] corner points going around the outline. Read the CG-limits chart or the table of forward/aft limits carefully; include the bottom corners at a low weight.
+- "stations": every seat and baggage area with its arm. type is "seat" or "bag"; side is "L", "R" or "C". Give "max" only if the POH limits that station.
+- "combined": shared limits such as two baggage areas with one total.
+- "fuel.lat": inches from centerline to each wing tank's center if known (estimate from the drawing if not).
+- Never invent tail numbers or empty weights. If one is missing use null and say so in "notes".
+- Put every assumption, page reference and anything uncertain in "notes".
+${extra?`Extra context from me: ${extra}\n`:''}Reply with ONLY one JSON code block in exactly this shape:
+{"aircraft":[{"tail":"N12345","model":"Cessna 172S","base":"c172s","datum":"front face of firewall","empty":{"w":1680.5,"arm":40.82},"maxRamp":2558,"maxTO":2550,"maxLdg":2550,"fuel":{"gal":53,"arm":48,"ppg":6,"lat":68},"stations":[{"name":"Pilot","type":"seat","side":"L","arm":37},{"name":"Pax","type":"seat","side":"R","arm":37},{"name":"Rear L","type":"seat","side":"L","arm":73},{"name":"Rear R","type":"seat","side":"R","arm":73},{"name":"Baggage A","type":"bag","side":"C","arm":95,"max":120},{"name":"Baggage B","type":"bag","side":"C","arm":123,"max":50}],"combined":[{"name":"Baggage A + B","stations":["Baggage A","Baggage B"],"max":120}],"envelopes":[{"name":"Normal","points":[[35,1500],[35,1950],[41,2550],[47.3,2550],[47.3,1500]]}],"shape":{"wingspan_in":432,"length_in":326,"high_wing":true,"twin":false,"t_tail":false},"source":"POH section 6, pages 6-15 to 6-21","notes":""}]}`;
+}
+function guessBase(o){const t=((o.base||'')+' '+(o.model||'')).toLowerCase().replace(/[\s\-_]/g,'');if(TPL.some(x=>x.id===o.base))return o.base;if(/pa44|seminole/.test(t))return'pa44';if(/100i|pilot100/.test(t))return'p100i';if(/pa28181|archer/.test(t))return'pa28181';if(/pa28161|warrior/.test(t))return'pa28161';if(/172|skyhawk/.test(t))return'c172s';if(/152/.test(t))return'c152';return null}
+function parseAI(txt){
+ let t=String(txt||'').trim();const m=t.match(/```(?:json)?\s*([\s\S]*?)```/i);if(m)t=m[1];
+ const i=Math.min(...['{','['].map(c=>t.indexOf(c)).filter(x=>x>=0));if(!isFinite(i))throw new Error('No JSON found in that text');
+ const j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));const o=JSON.parse(t.slice(i,j+1));
+ const arr=Array.isArray(o)?o:Array.isArray(o.aircraft)?o.aircraft:[o];if(!arr.length)throw new Error('The reply has no aircraft in it');return arr;
+}
+function toAircraft(o){
+ const N=x=>x==null||x===''||!isFinite(+x)?null:+x,bid=guessBase(o),base=bid?clone(TPL.find(t=>t.id===bid)):null,flags=[];
+ const a=base||{name:'',empty:{w:0,arm:0},maxRamp:0,maxTO:0,maxLdg:0,fuel:{gal:40,arm:48,ppg:6,lat:60},st:[],comb:[],env:[],shape:clone(TPL[1].shape)};
+ delete a.def;a.id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ a.name=String(o.model||a.name||'Aircraft');a.tail=String(o.tail||'').toUpperCase().trim();if(o.datum)a.sub='Datum: '+String(o.datum);
+ const e=o.empty||{};a.empty.w=N(e.w)!=null?N(e.w):0;
+ a.empty.arm=N(e.arm)!=null?N(e.arm):N(e.w)&&N(e.moment)!=null?r2(N(e.moment)/N(e.w)):0;if(!base&&!o.shape)flags.push('No outline given, the drawing is approximate');
+ for(const k of ['maxRamp','maxTO','maxLdg'])if(N(o[k])!=null)a[k]=N(o[k]);
+ if(!a.maxTO&&a.maxRamp)a.maxTO=a.maxRamp;if(!a.maxLdg)a.maxLdg=a.maxTO;if(!a.maxRamp)a.maxRamp=a.maxTO;
+ const f=o.fuel||{};for(const k of ['gal','arm','ppg','lat'])if(N(f[k])!=null)a.fuel[k]=N(f[k]);
+ if(Array.isArray(o.stations)&&o.stations.length){
+  a.st=o.stations.filter(x=>x&&N(x.arm)!=null).map((x,i)=>{const nm=String(x.name||'Station '+(i+1)),old=base&&base.st.find(b=>b.n.toLowerCase()===nm.toLowerCase());const sd=String(x.side||'C').toUpperCase()[0];const st={id:old?old.id:'s'+i+Math.random().toString(36).slice(2,5),n:nm,k:/bag|cargo|lugg/i.test(String(x.type||nm))?'bag':'seat',side:'LRC'.includes(sd)?sd:'C',arm:N(x.arm)};if(N(x.max)>0)st.max=N(x.max);if(old&&old.d)st.d=old.d;return st});
+ }
+ if(Array.isArray(o.combined))a.comb=o.combined.map(c=>{const ids=(c.stations||[]).map(n=>(a.st.find(s=>s.n.toLowerCase()===String(n).toLowerCase())||{}).id).filter(Boolean);return ids.length>1&&N(c.max)>0?{n:String(c.name||ids.length+' stations'),ids,max:N(c.max)}:null}).filter(Boolean);
+ if(Array.isArray(o.envelopes)){const env=o.envelopes.map(e=>({n:String(e.name||'Normal'),p:(e.points||[]).map(q=>Array.isArray(q)?q.map(Number):[+q.cg,+q.weight]).filter(q=>q.length===2&&q.every(isFinite))})).filter(e=>e.p.length>=3);if(env.length)a.env=env}
+ if(!base){const sh=o.shape||{},span=N(sh.wingspan_in)||360,len=N(sh.length_in)||300,seats=a.st.filter(x=>x.k==='seat').map(x=>x.arm),fa=seats.length?Math.min(...seats):40,last=a.st.length?Math.max(...a.st.map(x=>x.arm)):fa+80,nose=Math.round(fa-78);
+  a.shape={nose,fw:Math.round(nose+len*.14),w:sh.twin?46:44,cab:Math.round(last+20),tail:Math.round(nose+len),wLE:Math.round(fa-12),ch:62,tip:46,span,hLE:Math.round(nose+len-42),hCh:32,hSpan:Math.round(span*.36),high:sh.high_wing?1:0,ttail:sh.t_tail?1:0,nx:sh.twin?Math.round(span*.18):0,nf:sh.twin?Math.round(fa-62):0,nt:sh.twin?Math.round(fa+42):0,nw:sh.twin?30:0};
+  if(a.shape.cab>=a.shape.tail-30)a.shape.cab=a.shape.tail-60;if(a.shape.fw+30>=a.shape.cab)a.shape.fw=a.shape.cab-60;
+  if(a.fuel.lat==null)a.fuel.lat=Math.round(a.shape.w/2+45);}
+ return{a,flags,notes:String(o.notes||''),src:String(o.source||''),base:bid};
+}
+function issHtml(x){const iss=aiIssues(x.a);return (iss.length?`<div class="iss">${iss.map(esc).join(' · ')}</div>`:'')+(x.flags.length?`<div class="iss" style="color:var(--warn)">${x.flags.map(esc).join(' · ')}</div>`:'')}
+function aiIssues(a){const i=[];if(!(a.empty.w>0))i.push('Needs this aircraft’s empty weight');if(!(Math.abs(a.empty.arm)>0))i.push('Needs empty arm');if(!(a.maxTO>0))i.push('Needs max takeoff weight');if(!a.st.some(x=>x.k==='seat'))i.push('No seats');if(!a.env.length)i.push('No CG envelope');return i}
+function openAI(target,mode){
+ const W={step:target?2:1,mode:mode||(target?'poh':null),extra:'',list:null,err:''};
+ const dots=()=>`<div class="steps">${[1,2,3,4].map(n=>`<i class="${n<=W.step?'on':''}"></i>`).join('')}</div>`;
+ const head=(t,p)=>`<div class="sh"><div><h2>${t}</h2><p>${p}</p></div><button class="x" data-close>Cancel</button></div>${dots()}`;
+ const draw=()=>{
+  let h='';
+  if(W.step===1)h=head('Set up with AI','Use ChatGPT, Gemini or Claude to read your documents')+`
+   <button class="opt${W.mode==='poh'?' on':''}" data-m="poh"><svg viewBox="0 0 44 44"><rect x="9" y="5" width="26" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 30l5-7 4 4 6-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>One aircraft from its POH</b><small>Photos, screenshots or a PDF of the weight and balance section, CG envelope chart and limitations</small></div></button>
+   <button class="opt${W.mode==='fleet'?' on':''}" data-m="fleet"><svg viewBox="0 0 44 44"><path d="M8 12h28M8 20h28M8 28h28M8 36h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><div><b>A whole fleet list</b><small>Your flight school's list of tail numbers with empty weights and CGs. The AI fills in each model's POH data</small></div></button>
+   <label style="margin-top:6px">Anything the AI should know (optional)<textarea id="aiX" style="min-height:70px" placeholder="Our Archers are 2014 or newer. Use Utility category too.">${esc(W.extra)}</textarea></label>
+   <button class="primary" id="aiNext" style="margin-top:12px"${W.mode?'':' disabled'}>Next</button>`;
+  else if(W.step===2)h=head('Ask the AI',W.mode==='fleet'?'Fleet list':(target?`${esc(target.tail||'')} ${esc(target.name)}`:'One aircraft'))+`
+   <ol class="ol"><li>Copy the prompt.</li><li>Open an AI below and start a new chat.</li><li>Attach your ${W.mode==='fleet'?'fleet list (PDF, spreadsheet or photo)':'POH pages or screenshots'} and paste the prompt. Send it.</li><li>Copy the whole reply and come back here.</li></ol>
+   <button class="primary acc ebtn" id="aiCopy">${SPARK.replace('<svg','<svg width="18" height="18"')}Copy prompt</button>
+   <div class="ais">${AIURL.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>
+   <details class="pr"><summary>See the prompt</summary><pre id="aiP"></pre></details>
+   <button class="primary" id="aiNext">I have the reply</button>${target?'':'<button class="second" id="aiBack">Back</button>'}`;
+  else if(W.step===3)h=head('Paste the reply','Paste everything the AI sent back, code block and all')+`
+   <textarea id="aiT" spellcheck="false" style="min-height:220px;font-size:13px" placeholder='{"aircraft":[ ... ]}'></textarea>
+   ${W.err?`<div class="iss">${esc(W.err)}</div>`:''}
+   <div class="row2" style="margin-top:10px"><button class="second" id="aiPaste" style="margin:0">Paste from clipboard</button><button class="primary" id="aiNext" style="height:48px">Check it</button></div>
+   <button class="second" id="aiBack">Back</button>`;
+  else{const L=W.list,inc=L.filter(x=>x.on).length;
+   h=head('Review and import',`${L.length} aircraft found. Fix anything flagged, then import`)+L.map((x,i)=>{const a=x.a,ex=!target&&a.tail&&S.acs.find(b=>b.tail&&b.tail===a.tail),iss=aiIssues(a);return`<div class="aicard${x.on?'':' off'}" data-i="${i}"><div class="aitop">${sil(a.shape,'')}<div><b>${esc(a.tail||a.name)}</b><small>${a.tail?esc(a.name)+' · ':''}${x.base?'from '+esc(TPL.find(t=>t.id===x.base).name)+' template':'custom'} · ${a.st.length} stations · ${a.env.map(e=>esc(e.n)).join(', ')||'no envelope'}</small></div><input type="checkbox" data-on${x.on?' checked':''} aria-label="Import ${esc(a.tail||a.name)}"></div>
+    <div class="eg"><label>Tail number<input data-q="tail" value="${esc(a.tail)}" autocapitalize="characters" spellcheck="false" placeholder="N12345"></label><label>Model<input data-q="name" value="${esc(a.name)}"></label>
+    <label>Empty weight (lb)<input data-q="ew" data-n="lb" value="${a.empty.w||''}"></label><label>Empty arm (in)<input data-q="ea" data-n="arm" value="${a.empty.arm||''}"></label>
+    <label>Max takeoff (lb)<input data-q="mto" data-n="lb" value="${a.maxTO||''}"></label><label>Usable fuel (gal)<input data-q="fg" data-n="gal" value="${a.fuel.gal||''}"></label></div>
+    <div class="isx">${issHtml(x)}</div>${ex?`<div class="note">Replaces your existing ${esc(a.tail)} profile (its loads are kept).</div>`:''}${x.notes||x.src?`<div class="note">${x.src?'<b>Source:</b> '+esc(x.src)+' ':''}${x.notes?'<b>AI notes:</b> '+esc(x.notes):''}</div>`:''}</div>`}).join('')+`
+   <button class="primary acc" id="aiGo" style="margin-top:6px"${inc?'':' disabled'}>${target?'Apply to '+esc(target.tail||target.name):`Import ${inc} aircraft`}</button><button class="second" id="aiBack">Back</button>
+   <p class="aitip">After importing, open Edit aircraft to check stations and envelope points against your POH. AI can misread charts.</p>`}
+  openSheet(h,'tall');openAI.W=W;wire();
+ };
+ const wire=()=>{
+  const B=$('#sheetB');prepNums(B);
+  $$('[data-m]',B).forEach(b=>b.onclick=()=>{W.mode=b.dataset.m;W.extra=($('#aiX')||{}).value||'';tick(700);draw()});
+  const nx=$('#aiNext');
+  if(W.step===1&&nx)nx.onclick=()=>{W.extra=$('#aiX').value;W.step=2;draw()};
+  if(W.step===2){$('#aiP').textContent=aiPrompt(W.mode,target,W.extra);nx.onclick=()=>{W.step=3;draw()};$('#aiCopy').onclick=e=>{const b=e.currentTarget,t=aiPrompt(W.mode,target,W.extra);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.classList.add('copied');b.lastChild.textContent='Copied, now open an AI';thunk()},()=>{$('details.pr',B).open=true;const r=document.createRange();r.selectNodeContents($('#aiP'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Copy the selected prompt')})}}
+  if(W.step===3){nx.onclick=()=>{try{const arr=parseAI($('#aiT').value);W.list=arr.map(o=>Object.assign(toAircraft(o),{on:true}));if(target&&W.list.length>1)W.list=W.list.slice(0,1);W.err='';W.step=4;draw()}catch(err){W.err='Couldn’t read that: '+(err.message||'not valid JSON')+'. Copy the whole reply, including the code block.';draw()}};
+   $('#aiPaste').onclick=()=>{(navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject()).then(t=>{$('#aiT').value=t;tick(700)},()=>toast('Long-press the box and choose Paste'))}}
+  const bk=$('#aiBack');if(bk)bk.onclick=()=>{W.step--;draw()};
+  if(W.step===4){
+   B.oninput=e=>{const c=e.target.closest('.aicard');if(!c)return;const x=W.list[+c.dataset.i],q=e.target.dataset.q,v=e.target.value;
+    if(q==='tail')x.a.tail=v.toUpperCase().trim();else if(q==='name')x.a.name=v;else if(q==='ew'){x.a.empty.w=parseFloat(v)||0;x.flags=x.flags.filter(f=>!/Empty weight/.test(f))}else if(q==='ea'){x.a.empty.arm=parseFloat(v)||0;x.flags=x.flags.filter(f=>!/Empty arm/.test(f))}else if(q==='mto'){x.a.maxTO=parseFloat(v)||0}else if(q==='fg')x.a.fuel.gal=parseFloat(v)||0;
+    c.querySelector('.isx').innerHTML=issHtml(x);if(q==='tail')c.querySelector('.aitop b').textContent=x.a.tail||x.a.name};
+   B.onchange=e=>{if(e.target.matches('[data-on]')){W.list[+e.target.closest('.aicard').dataset.i].on=e.target.checked;const y=$('#sheet').scrollTop;draw();$('#sheet').scrollTop=y}};
+   $('#aiGo').onclick=()=>{const take=W.list.filter(x=>x.on),bad=take.filter(x=>aiIssues(x.a).length);if(bad.length){toast(`Fix ${bad.map(x=>x.a.tail||x.a.name).join(', ')} first`);return}
+    let first=null;for(const x of take){const a=x.a;if(target){a.id=target.id;if(!a.tail)a.tail=target.tail||'';const i=S.acs.findIndex(b=>b.id===target.id);S.acs[i]=a}else{const i=a.tail?S.acs.findIndex(b=>b.tail===a.tail):-1;if(i>=0){a.id=S.acs[i].id;S.acs[i]=a}else S.acs.push(a)}first=first||a.id;const l=S.loads[a.id];if(l)for(const s of a.st)if(l.st[s.id]==null)l.st[s.id]=0}
+    S.cur=first;closeSheet();commit();thunk();toast(target?'Updated '+(take[0].a.tail||take[0].a.name):`Imported ${take.length} aircraft`)}}
+ };
+ draw();
+}
+
 /* ---------- settings ---------- */
 function openSettings(){
  const seg=(k,opts)=>`<div class="seg" data-set="${k}">${opts.map(([v,t])=>`<button data-v="${v}" class="${String(S.set[k])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
@@ -898,9 +1033,11 @@ function openSettings(){
  <div class="set"><span>Sound</span>${seg('sound',[['true','On'],['false','Off']])}</div>
  <div class="set"><span>Haptics</span>${seg('hap',[['true','On'],['false','Off']])}<small>Vibration works on Android. iPhone browsers don’t allow it.</small></div>
  <div class="set"><span>Learn my loads</span>${seg('learn',[['true','On'],['false','Off']])}<small>Remembers the weights you set (${nh} saved) and fills seats on new aircraft with your usual numbers.</small></div>
+ <button class="second ebtn" id="stAI" style="color:var(--acc)">${SPARK.replace('<svg','<svg width="18" height="18"')}Import a fleet list with AI</button>
  <div class="row2"><button class="second" id="stClr">Clear history</button><button class="second" id="stRst">Reset this load</button></div>`);
  $$('[data-set]',sheet).forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S.set[g.dataset.set]=v;applyLook();save();render();tick(700);openSettings()});
  $$('[data-look]',sheet).forEach(b=>b.onclick=()=>{S.set.look=b.dataset.look;applyLook();save();render();tick(700);openSettings()});
+ $('#stAI').onclick=()=>openAI(null,'fleet');
  $('#stClr').onclick=()=>{S.hist={};S.ghist={};save();toast('History cleared');openSettings()};
  $('#stRst').onclick=()=>{pushUndo();const a=AC();S.loads[a.id]=defLoad(a);closeSheet();commit();toast('Load reset to your usual',1)};
 }
@@ -921,7 +1058,7 @@ function openEditor(src){
  <h3>Fuel</h3><div class="eg eg3">${f('fuel.gal','Usable gal (both)',a.fuel.gal,'gal')}${f('fuel.arm','Fuel arm',a.fuel.arm,'arm')}${f('fuel.ppg','lb/gal',a.fuel.ppg,'ppg')}${f('fuel.lat','Tank lateral arm',a.fuel.lat??60,'arm')}${f('fuel.imb','Max imbalance gal',a.fuel.imb||0,'gal')}</div>
  <h3>Stations</h3><div class="str"><span class="hd">Name</span><span class="hd">Type</span><span class="hd">Side</span><span class="hd">Arm</span><span class="hd">Max lb</span><span></span></div><div id="edSt">${a.st.map(strow).join('')}</div><button class="second" id="edAdd">Add station</button>
  <h3>Combined limits</h3><label>One per line, using station names<textarea id="edComb" spellcheck="false" placeholder="Baggage A + Baggage B <= 120">${esc(combTxt)}</textarea></label>
- <h3>CG envelopes</h3><div id="edEnv">${a.env.map(envBlock).join('')}</div><button class="second" id="edEnvAdd">Add category</button>
+ <h3>CG envelopes</h3><button class="second ebtn" id="edAI" style="margin:0 0 10px;color:var(--acc)">${SPARK.replace('<svg','<svg width="18" height="18"')}Fill this aircraft from its POH with AI</button><div id="edEnv">${a.env.map(envBlock).join('')}</div><button class="second" id="edEnvAdd">Add category</button>
  <h3>Airframe outline</h3><div class="eg eg3">${SH.map(([k,l])=>f('shape.'+k,l,a.shape[k]||0,'in')).join('')}</div>
  <label class="chk"><input type="checkbox" data-c="shape.high"${a.shape.high?' checked':''}>High wing</label><label class="chk"><input type="checkbox" data-c="shape.ttail"${a.shape.ttail?' checked':''}>T-tail</label>
  <button class="primary" id="edSave" style="margin-top:16px">Save aircraft</button>
@@ -944,6 +1081,7 @@ function openEditor(src){
  $('#edEnvAdd').onclick=()=>$('#edEnv').insertAdjacentHTML('beforeend',envBlock({n:'Utility',p:(a.env[0]||{p:[]}).p},1));
  $('#edSave').onclick=()=>{const o=read();o.tail=(o.tail||'').trim().toUpperCase();if(!(o.empty.w>0)||!o.st.length||!o.env.length||!(o.fuel.gal>=0)||!(o.shape.tail>o.shape.nose)){toast('Check empty weight, stations, envelope and outline');return}const i=S.acs.findIndex(x=>x.id===o.id);S.acs[i]=o;closeSheet();commit();toast('Saved '+(o.tail||o.name))};
  $('#edDup').onclick=()=>openDup(read());
+ $('#edAI').onclick=()=>openAI(src,'poh');
  $('#edCopy').onclick=()=>{const txt=JSON.stringify(read());navigator.clipboard.writeText(txt).then(()=>toast('Copied aircraft JSON'),()=>{$('#edComb').value=txt;$('#edComb').select();toast('Copy the selected text')})};
  $('#edDel').onclick=()=>{if(isT){const t=clone(TPL.find(x=>x.id===a.id)),i=S.acs.findIndex(x=>x.id===a.id);S.acs[i]=t;closeSheet();commit();toast('Template restored')}else{if($('#edDel').dataset.sure){S.acs=S.acs.filter(x=>x.id!==a.id);S.pins=S.pins.filter(x=>x!==a.id);delete S.loads[a.id];S.cur=S.acs[0].id;closeSheet();commit();toast('Deleted')}else{$('#edDel').dataset.sure=1;$('#edDel').textContent='Tap again to delete'}}};
 }
