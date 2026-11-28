@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e9eaec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141517" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Weight and balance with your aircraft drawn to scale">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Loadout">
 <title>Loadout Weight & Balance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1090,6 +1099,7 @@ function openEditor(src){
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closePanel();closeTray()}if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();doUndo()}});
 addEventListener('pointerdown',e=>{if(tray.classList.contains('on')&&!e.target.closest('#tray,#trayH,#fab'))closeTray()},true);
 prepNums();applyLook();render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>

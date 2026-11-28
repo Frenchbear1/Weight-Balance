@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2026"/><stop offset="1" stop-color="#0b0c0f"/></linearGradient>
+  <linearGradient id="al" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9dce1"/></linearGradient>
+ </defs>
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <g id="art" transform="translate(512 512) scale(.76) translate(-512 -500)">
+  <rect x="380" y="146" width="264" height="14" rx="7" fill="#8b9098"/>
+  <path d="M422 378 L118 398 Q100 400 100 418 L100 458 Q100 474 118 474 L422 486 Z" fill="url(#al)"/>
+  <path d="M602 378 L906 398 Q924 400 924 418 L924 458 Q924 474 906 474 L602 486 Z" fill="url(#al)"/>
+  <path d="M512 160 C536 160 560 200 572 270 C584 330 590 360 590 400 L590 560 C590 640 548 740 528 852 L496 852 C476 740 434 640 434 560 L434 400 C434 360 440 330 452 270 C464 200 488 160 512 160 Z" fill="url(#al)"/>
+  <path d="M500 760 L352 772 Q340 774 340 786 L340 812 Q340 822 352 822 L500 834 Z M524 760 L672 772 Q684 774 684 786 L684 812 Q684 822 672 822 L524 834 Z" fill="url(#al)"/>
+  <rect x="300" y="428" width="424" height="56" rx="4" fill="#2fbf71" opacity=".28"/>
+  <rect x="296" y="448" width="432" height="16" rx="8" fill="#ff4f00"/>
+  <path d="M736 456 l34 -26 v52 z" fill="#ff4f00"/>
+  <circle cx="512" cy="456" r="30" fill="#ff4f00" stroke="#0e0f11" stroke-width="10"/>
+ </g>
+</svg>
